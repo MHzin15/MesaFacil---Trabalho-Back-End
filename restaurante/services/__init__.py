@@ -6,6 +6,7 @@ from django.db import IntegrityError, transaction
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from rest_framework.exceptions import PermissionDenied, ValidationError
+from restaurante import avisos
 from restaurante.security import usuario_garcom
 from restaurante.opcoes import selecionar_opcoes
 from restaurante.models import (
@@ -116,6 +117,7 @@ def criar(dados, user, *, geracao=None):
     if total > Decimal('99999999.99'):
         erro('O total ultrapassa o limite da conta. Peça ajuda ao atendimento.')
     atualizar_versao(sessao)
+    avisos.etapa(pedido, user.pk if user.is_authenticated else None)
     return pedido
 
 
@@ -139,12 +141,17 @@ def transitar(pedido_id, novo, user):
                'GARCOM': {'A_CAMINHO', 'ENTREGUE', 'CANCELADO'}}
     if user.perfil.role != 'ADMIN' and novo not in allowed[user.perfil.role]:
         raise PermissionDenied('Seu perfil não pode executar esta etapa.')
+    if novo == 'ENTREGUE' and user.perfil.role != 'ADMIN':
+        retirada = pedido.historico_status.filter(status_novo='A_CAMINHO').order_by('-pk').first()
+        if retirada and retirada.alterado_por_id not in (None, user.pk):
+            raise PermissionDenied('A entrega está com outro garçom. Peça ao gestor para assumir.')
     anterior = pedido.status
     pedido.status = novo
     pedido.save(update_fields=['status', 'updated_at'])
     HistoricoStatusPedido.objects.create(pedido=pedido, status_anterior=anterior,
         status_novo=novo, alterado_por=user)
     atualizar_versao(sessao)
+    avisos.etapa(pedido, user.pk)
     return Pedido.objects.para_exibicao().get(pk=pedido.pk)
 
 
@@ -160,6 +167,7 @@ def pedir_conta(mesa_uuid, sessao_id, *, geracao=None):
         sessao.conta_solicitada_em = timezone.now()
         sessao.save(update_fields=['conta_solicitada', 'conta_solicitada_em'])
         atualizar_versao(sessao)
+        avisos.conta(sessao, 'Conferir conta', True)
     return sessao
 
 
@@ -169,11 +177,14 @@ def retomar(sessao_id, user):
     sessao = sessao_bloqueada(sessao_id)
     if not sessao.ativa:
         erro('A sessão foi encerrada.')
+    from restaurante.mercadopago import bloquear
+    bloquear(sessao)
     if sessao.conta_solicitada:
         sessao.conta_solicitada = False
         sessao.conta_solicitada_em = None
         sessao.save(update_fields=['conta_solicitada', 'conta_solicitada_em'])
         atualizar_versao(sessao)
+        avisos.conta(sessao, 'Atendimento retomado', False, user.pk)
         auditar(user, sessao, 'Atendimento retomado; conferência anterior invalidada.')
     return sessao
 
@@ -194,6 +205,8 @@ def cancelar_excepcional(pedido_id, motivo, user):
     ref = get_object_or_404(Pedido, pk=pedido_id)
     sessao = sessao_bloqueada(ref.sessao_id)
     pedido = get_object_or_404(Pedido.objects.select_for_update(), pk=pedido_id)
+    from restaurante.mercadopago import bloquear
+    bloquear(sessao)
     if not sessao.ativa or Conta.objects.filter(sessao=sessao, pago=True).exists():
         erro('Conta encerrada ou paga. Cancelamento não substitui devolução de pagamento.')
     if pedido.status == 'CANCELADO':
@@ -204,6 +217,7 @@ def cancelar_excepcional(pedido_id, motivo, user):
     HistoricoStatusPedido.objects.create(pedido=pedido, status_anterior=anterior,
         status_novo='CANCELADO', alterado_por=user, motivo=motivo)
     atualizar_versao(sessao)
+    avisos.etapa(pedido, user.pk)
     auditar(user, pedido, f'Cancelamento excepcional ({anterior}): {motivo}')
     return pedido
 
@@ -214,6 +228,8 @@ def validar_finalizacao(sessao):
 
 
 def encerrar(sessao):
+    avisos.conta(sessao, 'Atendimento encerrado', False)
+    avisos.resolver(f'troca:{sessao.mesa_id}')
     sessao.ativa = False
     sessao.conta_solicitada = False
     sessao.fechada_em = timezone.now()
@@ -230,15 +246,18 @@ def pagar(sessao_id, meio, user, *, total_esperado, versao_conta):
     sessao = sessao_bloqueada(sessao_id)
     if not sessao.ativa:
         erro('Esta sessão já foi encerrada; nenhum pagamento adicional foi registrado.')
+    from restaurante.mercadopago import bloquear
+    bloquear(sessao)
     validar_finalizacao(sessao)
     total = sessao.total_consumo()
     if sessao.versao_conta != versao_conta or total != total_esperado:
         erro('A conta mudou. Confira novamente o total e confirme o pagamento.')
     conta, _ = Conta.objects.get_or_create(sessao=sessao)
+    conta.origem = 'EXTERNO'
     conta.valor_total = total
     conta.meio_pagamento, conta.pago, conta.pago_em = meio, True, timezone.now()
     conta.save()
-    auditar(user, conta, f'Pagamento simulado confirmado: {meio}, R$ {total}.')
+    auditar(user, conta, f'Recebimento externo confirmado: {meio}, R$ {total}.')
     encerrar(sessao)
     return conta
 
@@ -251,6 +270,8 @@ def fechar(sessao_id, user):
         erro('A sessão já foi encerrada.')
     validar_finalizacao(sessao)
     total = sessao.total_consumo()
+    from restaurante.mercadopago import bloquear
+    bloquear(sessao)
     if total > 0:
         erro('A conta ainda não foi paga. Confirme o pagamento para encerrar a sessão.')
     encerrar(sessao)

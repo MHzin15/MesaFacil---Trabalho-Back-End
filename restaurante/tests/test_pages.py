@@ -105,7 +105,7 @@ class PaginasTestCase(TestCase):
         Perfil.objects.create(user=admin, role='ADMIN')
         self.client.force_login(admin)
         response = self.client.get('/admin/')
-        self.assertContains(response, 'Seu restaurante, em dia.')
+        self.assertContains(response, 'Visão geral')
         for url in ('/admin/mesas/', '/admin/cardapio/',
                     '/admin/equipe/', '/admin/pedidos/'):
             self.assertContains(response, f'href="{url}"')

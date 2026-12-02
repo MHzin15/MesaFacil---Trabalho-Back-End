@@ -1,4 +1,16 @@
 'use strict';
+const areaPicker = document.querySelector('.g-area-picker');
+if (areaPicker) {
+  document.addEventListener('pointerdown', event => {
+    if (areaPicker.open && !areaPicker.contains(event.target)) areaPicker.open = false;
+  });
+  areaPicker.addEventListener('keydown', event => {
+    if (event.key !== 'Escape' || !areaPicker.open) return;
+    areaPicker.open = false;
+    areaPicker.querySelector('summary').focus();
+  });
+}
+
 // Uma foto removida do armazenamento não deve quebrar o cartão de gestão.
 document.addEventListener('error', event => {
   const img = event.target;
@@ -34,7 +46,7 @@ document.querySelectorAll('.g-form').forEach(form => {
   if (role) {
     const summary = document.createElement('p'); summary.className = 'role-summary'; summary.id = 'role-summary';
     role.after(summary); role.setAttribute('aria-describedby', `${role.getAttribute('aria-describedby') || ''} role-summary`.trim());
-    const roles = {GARCOM:'Pode consultar mesas e comandas, entregar pedidos e registrar pagamentos simulados. Não cria pedidos pelo cliente.',COZINHA:'Pode iniciar preparos, marcar pedidos prontos e pausar produtos. Não administra acessos nem registra pagamentos.',ADMIN:'Gerencia equipe, mesas, cardápio, relatórios e a operação do restaurante.'};
+    const roles = {GARCOM:'Pode consultar mesas e comandas, entregar pedidos e registrar recebimentos. Não cria pedidos pelo cliente.',COZINHA:'Pode iniciar preparos, marcar pedidos prontos e pausar produtos. Não administra acessos nem registra pagamentos.',ADMIN:'Gerencia equipe, mesas, cardápio, relatórios e a operação do restaurante.'};
     const update = () => { summary.textContent = roles[role.value] || 'Escolha uma função.'; };
     role.addEventListener('change', update); update();
   }

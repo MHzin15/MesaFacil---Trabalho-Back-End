@@ -192,3 +192,11 @@ LOGGING = {
         'gunicorn.error': {'handlers': ['safe_console'], 'level': 'INFO', 'propagate': False},
     },
 }
+
+MP_ACCESS_TOKEN = env('MP_ACCESS_TOKEN', default='')
+MP_WEBHOOK_SECRET = env('MP_WEBHOOK_SECRET', default='')
+MP_COLLECTOR_ID = env('MP_COLLECTOR_ID', default='')
+MP_PRODUCAO = env.bool('MP_PRODUCAO', default=False)
+VAPID_PUBLIC_KEY = env('VAPID_PUBLIC_KEY', default='')
+VAPID_PRIVATE_KEY = env('VAPID_PRIVATE_KEY', default='')
+VAPID_SUBJECT = env('VAPID_SUBJECT', default='')

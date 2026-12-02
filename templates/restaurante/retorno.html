@@ -1,0 +1,5 @@
+{% extends 'base.html' %}{% block title %}Pagamento · MesaFácil{% endblock %}
+{% block head %}{% if checkout.estado == 'PENDENTE' %}<meta http-equiv="refresh" content="8">{% endif %}{% endblock %}
+{% block content %}<section class="surface"><h1>{{ rotulo }}</h1><p>Conta #{{ checkout.sessao_id }} · R$ {{ checkout.valor|floatformat:2 }}</p>
+{% if checkout.estado == 'PENDENTE' %}<p>Esta tela acompanha a confirmação do Mercado Pago.</p>{% endif %}
+{% if checkout.sessao.ativa %}<a href="{% url 'cliente-conta' checkout.sessao.mesa.token_uuid %}">Voltar à minha conta</a>{% endif %}</section>{% endblock %}

@@ -1,7 +1,7 @@
 """Contratos dos endpoints compostos; os CRUD usam ModelSerializer."""
 from rest_framework import serializers
 from drf_spectacular.utils import OpenApiParameter, OpenApiTypes
-from .serializers import MesaClienteSerializer, MesaSerializer, PedidoSerializer, PedidoCozinhaSerializer, ContaSerializer, PerfilSerializer, SessaoMesaResumoSerializer
+from .serializers import MesaClienteSerializer, MesaSerializer, PedidoSerializer, PedidoEquipeSerializer, PedidoCozinhaSerializer, ContaSerializer, PerfilSerializer, SessaoMesaResumoSerializer
 
 
 class ComandaAcessivelSerializer(serializers.Serializer):
@@ -43,7 +43,14 @@ class MesaContextoSerializer(MesaClienteSerializer):
         fields = MesaClienteSerializer.Meta.fields + ['sessao_ativa', 'sessao_id', 'acesso_liberado', 'atendimento_encerrado', 'atendimento_id', 'comandas', 'mesa_em_uso', 'reserva_expirada']
 
 
+class CheckoutResumoSerializer(serializers.Serializer):
+    habilitado = serializers.BooleanField()
+    estado = serializers.CharField(allow_null=True)
+    mensagem = serializers.CharField(allow_blank=True)
+
+
 class ContaMesaSerializer(serializers.Serializer):
+    checkout = CheckoutResumoSerializer()
     mesa = MesaClienteSerializer()
     sessao_id = serializers.IntegerField(allow_null=True)
     pedidos = PedidoSerializer(many=True)
@@ -59,7 +66,7 @@ class CozinhaSerializer(serializers.Serializer):
 
 
 class GarcomSerializer(serializers.Serializer):
-    pedidos_prontos = PedidoSerializer(many=True)
+    pedidos_prontos = PedidoEquipeSerializer(many=True)
     mesas_aguardando_conta = MesaSerializer(many=True)
     comandas_aguardando_conta = SessaoMesaResumoSerializer(many=True)
 
@@ -83,3 +90,28 @@ class QrLinksSerializer(serializers.Serializer):
 
 FILTROS = [OpenApiParameter('data_inicio', OpenApiTypes.DATE), OpenApiParameter('data_fim', OpenApiTypes.DATE)]
 ERROS = {400: OpenApiTypes.OBJECT, 403: OpenApiTypes.OBJECT, 404: OpenApiTypes.OBJECT, 409: OpenApiTypes.OBJECT}
+
+
+class CheckoutInicioSerializer(serializers.Serializer):
+    url = serializers.URLField(required=False)
+    confirmado = serializers.BooleanField(required=False)
+
+
+class AvisoSerializer(serializers.Serializer):
+    id = serializers.IntegerField()
+    mensagem = serializers.CharField()
+    caminho = serializers.CharField()
+    autor_id_evento = serializers.IntegerField(allow_null=True)
+    criado_em = serializers.DateTimeField()
+
+
+class CentralSerializer(serializers.Serializer):
+    pendentes = AvisoSerializer(many=True)
+    historico = AvisoSerializer(many=True)
+    usuario = serializers.IntegerField()
+    push = serializers.CharField(allow_blank=True)
+
+
+class InscricaoPushSerializer(serializers.Serializer):
+    endpoint = serializers.URLField()
+    keys = serializers.DictField(child=serializers.CharField(), required=False)

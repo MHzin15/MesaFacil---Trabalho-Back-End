@@ -13,6 +13,7 @@
     fallback.textContent = img.alt.charAt(0);
     img.replaceWith(fallback);
   }, true);
+  let checkoutRevisao = null, abrindoCheckout = false;
   let products = [], cart = [], sessionId = null, currentProduct = null, sending = false, selected = null, search = '';
   let draftId = null, access = false, loadedContext = false, closing = false, ended = false, menuSignature = '';
   let menuReady = false, refreshPromise = null, editingIndex = null, removedItem = null;
@@ -204,6 +205,8 @@
     byId('client-error').hidden = true;
     byId('pedir-conta').disabled = true;
     if (!sessionId) {
+      checkoutRevisao = null;
+      byId('checkout-online').hidden = true;
       closing = false; byId('fechamento-aviso').hidden = true;
       byId('lista-pedidos').innerHTML = '<p class="empty-state">Seus pedidos aparecerão aqui depois da confirmação.</p>';
       byId('resumo-conta').textContent = 'Escolha seus produtos. O atendimento será aberto ao confirmar o primeiro pedido.';
@@ -238,9 +241,18 @@
     byId('nav-orders-count').hidden = !orders.length;
     byId('conta-total').textContent = money(bill.valor_total);
     byId('conta-quantidade').textContent = `${bill.pedidos.length} ${bill.pedidos.length === 1 ? 'pedido nesta comanda' : 'pedidos nesta comanda'}`;
-    byId('conta-status').textContent = bill.conta_solicitada ? 'Conta em fechamento. Para pedir mais, solicite à equipe a retomada do atendimento.' : 'O pagamento é feito com a equipe do restaurante.';
+    const online = byId('checkout-online');
+    const estado = bill.checkout?.estado;
+    checkoutRevisao = {sessao_id: sessionId, total_esperado: bill.valor_total, versao_conta: bill.versao_conta};
+    online.hidden = !bill.checkout?.habilitado || Number(bill.valor_total) <= 0 || orders.some(p => !['ENTREGUE','CANCELADO'].includes(p.status));
+    online.disabled = abrindoCheckout || estado === 'CONFERIR' || !navigator.onLine;
+    online.textContent = estado === 'PENDENTE' ? 'Retomar pagamento' : 'Pagar com Pix ou cartão';
+    byId('conta-status').textContent = estado ? bill.checkout.mensagem
+      : bill.conta_solicitada ? 'Conta em fechamento. Para pedir mais, solicite à equipe a retomada do atendimento.'
+      : !online.hidden ? 'Confira o total antes de escolher como pagar.'
+      : 'Você pode solicitar o fechamento à equipe do restaurante.';
     byId('pedir-conta').disabled = bill.conta_solicitada || !navigator.onLine;
-    byId('pedir-conta').textContent = bill.conta_solicitada ? 'Fechamento solicitado ✓' : 'Solicitar fechamento';
+    byId('pedir-conta').textContent = bill.conta_solicitada ? 'Fechamento solicitado ✓' : 'Pagar com a equipe';
     MF.connectionStatus('comanda', true);
     } catch (error) {
       MF.connectionStatus('comanda', false);
@@ -370,6 +382,17 @@
     finally { byId('iniciar-atendimento').disabled = false; }
   }
   byId('iniciar-atendimento').addEventListener('click', iniciarAtendimento);
+  byId('checkout-online').addEventListener('click', async () => {
+    if (abrindoCheckout || !checkoutRevisao) return;
+    abrindoCheckout = true;
+    byId('checkout-online').disabled = true;
+    try {
+      const resultado = await api(privateUrl('checkout/'), {method:'POST', body:JSON.stringify(checkoutRevisao)});
+      if (resultado.url) { window.location.assign(resultado.url); return; }
+      feedback('Pagamento confirmado.');
+    } catch (error) { feedback(error.message, true); }
+    finally { abrindoCheckout = false; refresh().catch(e => feedback(e.message, true)); }
+  });
   byId('pedir-conta').addEventListener('click', async () => {
     byId('pedir-conta').disabled = true;
     try { await api(privateUrl('solicitar-conta/'), {method:'POST'}); feedback('Conta solicitada. O garçom vem ajudar você.'); await refresh(); }

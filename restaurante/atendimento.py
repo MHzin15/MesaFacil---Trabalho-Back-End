@@ -83,6 +83,9 @@ def solicitar_troca(request, mesa):
             raise ValidationError('Já existem solicitações pendentes para esta mesa. Peça ajuda à equipe ou aguarde 5 minutos.')
         troca = TrocaResponsavel.objects.create(mesa=mesa, anterior_uuid=atual, codigo=secrets.token_hex(4).upper(),
                                                expira_em=timezone.now() + TEMPO_RESERVA)
+        from .avisos import emitir
+        emitir('GARCOM', f'troca:{mesa.pk}', f'Mesa {mesa.numero} · Confirmar troca de aparelho',
+               f'/garcom/#mesa-{mesa.numero}', expira_em=troca.expira_em)
         pendentes[str(mesa.token_uuid)] = str(troca.acesso_uuid)
         request.session['trocas_responsavel'] = pendentes
     return troca
@@ -123,4 +126,6 @@ def autorizar_troca(pk, user):
     troca.autorizada_em = timezone.now()
     troca.save(update_fields=['autorizada_em', 'anterior_uuid'])
     mesa.trocas_responsavel.exclude(pk=troca.pk).filter(autorizada_em__isnull=True).update(expira_em=timezone.now())
+    from .avisos import resolver
+    resolver(f'troca:{mesa.pk}')
     auditar(user, mesa, f'Responsável transferido para o aparelho da solicitação #{troca.pk}. Acesso anterior revogado; pedidos preservados.')

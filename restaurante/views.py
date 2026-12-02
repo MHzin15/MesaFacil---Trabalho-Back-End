@@ -7,7 +7,7 @@ from .api_schema import (
 from django.conf import settings
 from django.urls import reverse
 from django.db.models.deletion import ProtectedError
-from . import services
+from . import services, mercadopago
 from .security import vincular_mesa, validar_mesa, equipe_mesa, chave_comanda, comanda_cliente, comandas_acessiveis, guardar_comanda, visao_equipe, destino_comanda
 from .serializers import FiltroDatasSerializer
 from decimal import Decimal
@@ -31,7 +31,7 @@ from .serializers import (
     CategoriaSerializer, CategoriaComProdutosSerializer,
     ProdutoSerializer, AdicionalSerializer,
     PedidoSerializer, PedidoCriarSerializer, PedidoStatusSerializer,
-    PedidoCozinhaSerializer, ProdutoDisponibilidadeSerializer,
+    PedidoEquipeSerializer, PedidoCozinhaSerializer, ProdutoDisponibilidadeSerializer,
     ContaSerializer, PagamentoSerializer,
 )
 from .permissions import IsAdmin, IsEquipe, IsCozinhaOuAdmin, IsGarcomOuAdmin, PodeCriarPedido
@@ -195,6 +195,7 @@ class SessaoMesaViewSet(viewsets.ReadOnlyModelViewSet):
             'mesa': MesaClienteSerializer(sessao.mesa).data, 'sessao_id': sessao.pk,
             'pedidos': PedidoSerializer(pedidos, many=True).data,
             'valor_total': str(sum((p.valor_total for p in pedidos if p.status != 'CANCELADO'), Decimal('0.00'))),
+            'checkout': mercadopago.resumo(sessao),
             'conta_solicitada': sessao.conta_solicitada,
             'versao_conta': sessao.versao_conta,
         })
@@ -303,7 +304,7 @@ def painel_cozinha(request):
 
     pedidos = Pedido.objects.filter(
         status__in=status_cozinha,
-    ).para_exibicao().order_by('created_at', 'id')
+    ).para_exibicao().com_etapa().order_by('created_at', 'id')
 
     resultado = {s: [] for s in status_cozinha}
     for pedido in PedidoCozinhaSerializer(pedidos, many=True).data:
@@ -340,7 +341,7 @@ def painel_garcom(request):
     # Pedidos prontos e a caminho
     pedidos_prontos = Pedido.objects.filter(
         status__in=['PRONTO', 'A_CAMINHO'],
-    ).para_exibicao().order_by('created_at')
+    ).para_exibicao().com_etapa().order_by('status_desde', 'pk')
 
     # Mesas aguardando conta
     mesas_aguardando = Mesa.objects.filter(
@@ -349,7 +350,7 @@ def painel_garcom(request):
     ).distinct().com_sessao_ativa()
 
     return Response({
-        'pedidos_prontos': PedidoSerializer(pedidos_prontos, many=True).data,
+        'pedidos_prontos': PedidoEquipeSerializer(pedidos_prontos, many=True).data,
         'mesas_aguardando_conta': MesaSerializer(mesas_aguardando, many=True, context={'request': request}).data,
         'comandas_aguardando_conta': SessaoMesaResumoSerializer(SessaoMesa.objects.filter(ativa=True, conta_solicitada=True).com_resumo().select_related('mesa').order_by('conta_solicitada_em', 'id'), many=True).data,
     })
@@ -365,7 +366,7 @@ def mapa_mesas(request):
 
 
 # ============================================================
-# Conta e Pagamento Simulado (RF19–RF22, RN09–RN10)
+# Conta e recebimentos (RF19–RF22, RN09–RN10)
 # ============================================================
 @extend_schema(request=None, responses={200: ContaMesaSerializer, **ERROS})
 @api_view(['GET'])
@@ -392,6 +393,7 @@ def ver_conta(request, uuid):
         'sessao_id': None if equipe else sessao.id,
         'pedidos': PedidoSerializer(pedidos, many=True).data,
         'valor_total': str(total),
+        'checkout': mercadopago.resumo(sessao),
         'conta_solicitada': mesa.sessoes.filter(ativa=True, conta_solicitada=True).exists() if equipe else sessao.conta_solicitada,
         'versao_conta': sessao.versao_conta,
     })

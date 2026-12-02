@@ -205,7 +205,7 @@ class GestaoTests(TestCase):
         self.assertEqual(self.client.get('/admin/').status_code, 200)
 
     def test_report_totals_and_csv_include_only_paid_bills_in_period(self):
-        Conta.objects.create(sessao=self.sessao, valor_total='50.00', pago=True, meio_pagamento='PIX', pago_em=timezone.now())
+        Conta.objects.create(sessao=self.sessao, valor_total='50.00', pago=True, origem='EXTERNO', meio_pagamento='PIX', pago_em=timezone.now())
         today = timezone.localdate().isoformat()
         query = {'inicio': today, 'fim': today}
         response = self.client.get('/admin/relatorios/', query)

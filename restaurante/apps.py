@@ -6,4 +6,4 @@ class RestauranteConfig(AppConfig):
     name = 'restaurante'
 
     def ready(self):
-        from . import signals  # noqa: F401
+        from . import avisos, signals  # noqa: F401

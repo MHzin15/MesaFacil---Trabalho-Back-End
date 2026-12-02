@@ -42,7 +42,34 @@ window.StaffUI = (() => {
     const node = document.getElementById(id);
     if (node && node.textContent !== String(value)) node.textContent = value;
   }
+  let ultimaAncora = '';
+  function abrirAncora() {
+    const id = location.hash.slice(1);
+    if (!id || id === ultimaAncora) return;
+    let alvo = document.getElementById(id);
+    const busca = document.getElementById('buscar-pedido');
+    if (!alvo && /^pedido-\d+$/.test(id) && busca?.value) {
+      busca.value = '';
+      busca.dispatchEvent(new Event('input'));
+      alvo = document.getElementById(id);
+    }
+    if (!alvo) return;
+    const coluna = alvo.closest('.kanban-column[hidden]');
+    if (coluna) {
+      const etapa = alvo.parentElement.id;
+      document.querySelector(`[data-kitchen-stage="${etapa}"]`)?.click();
+    }
+    const atual = document.getElementById(id);
+    if (atual && atual.getClientRects().length) {
+      atual.scrollIntoView({block:'center'});
+      atual.tabIndex = -1;
+      atual.focus({preventScroll:true});
+      ultimaAncora = id;
+    }
+  }
+  window.addEventListener('hashchange', () => { ultimaAncora = ''; abrirAncora(); });
   function synced() {
+    abrirAncora();
     MF.connectionStatus('equipe', true);
     document.getElementById('workspace-error').hidden = true;
     document.getElementById('last-sync').textContent = `Atualizado às ${new Date().toLocaleTimeString('pt-BR',{timeZone:'America/Sao_Paulo'})}`;

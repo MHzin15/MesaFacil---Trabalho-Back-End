@@ -567,6 +567,51 @@ paths:
                 type: object
                 additionalProperties: {}
           description: ''
+  /api/equipe/avisos/:
+    get:
+      operationId: equipe_avisos_retrieve
+      tags:
+      - equipe
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Central'
+          description: ''
+  /api/equipe/push/:
+    post:
+      operationId: equipe_push_create
+      tags:
+      - equipe
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/InscricaoPush'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/InscricaoPush'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/InscricaoPush'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '204':
+          description: No response body
+    delete:
+      operationId: equipe_push_destroy
+      tags:
+      - equipe
+      security:
+      - cookieAuth: []
+      responses:
+        '204':
+          description: No response body
   /api/garcom/:
     get:
       operationId: garcom_retrieve
@@ -807,6 +852,40 @@ paths:
               schema:
                 type: object
                 additionalProperties: {}
+          description: ''
+  /api/mesa/{uuid}/checkout/:
+    post:
+      operationId: mesa_checkout_create
+      parameters:
+      - in: path
+        name: uuid
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - mesa
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Revisao'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Revisao'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Revisao'
+        required: true
+      security:
+      - cookieAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CheckoutInicio'
           description: ''
   /api/mesa/{uuid}/compartilhar/:
     post:
@@ -1997,6 +2076,26 @@ paths:
                 type: object
                 additionalProperties: {}
           description: ''
+  /api/sessoes/{sessao_id}/conferir-checkout/:
+    post:
+      operationId: sessoes_conferir_checkout_create
+      parameters:
+      - in: path
+        name: sessao_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - sessoes
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CheckoutResumo'
+          description: ''
   /api/sessoes/{sessao_id}/fechar/:
     post:
       operationId: sessoes_fechar_create
@@ -2128,6 +2227,27 @@ components:
       - nome
       - preco
       - produto
+    Aviso:
+      type: object
+      properties:
+        id:
+          type: integer
+        mensagem:
+          type: string
+        caminho:
+          type: string
+        autor_id_evento:
+          type: integer
+          nullable: true
+        criado_em:
+          type: string
+          format: date-time
+      required:
+      - autor_id_evento
+      - caminho
+      - criado_em
+      - id
+      - mensagem
     BlankEnum:
       enum:
       - ''
@@ -2172,6 +2292,48 @@ components:
       - id
       - nome
       - produtos
+    Central:
+      type: object
+      properties:
+        pendentes:
+          type: array
+          items:
+            $ref: '#/components/schemas/Aviso'
+        historico:
+          type: array
+          items:
+            $ref: '#/components/schemas/Aviso'
+        usuario:
+          type: integer
+        push:
+          type: string
+      required:
+      - historico
+      - pendentes
+      - push
+      - usuario
+    CheckoutInicio:
+      type: object
+      properties:
+        url:
+          type: string
+          format: uri
+        confirmado:
+          type: boolean
+    CheckoutResumo:
+      type: object
+      properties:
+        habilitado:
+          type: boolean
+        estado:
+          type: string
+          nullable: true
+        mensagem:
+          type: string
+      required:
+      - estado
+      - habilitado
+      - mensagem
     ComandaAcessivel:
       type: object
       properties:
@@ -2209,6 +2371,8 @@ components:
           oneOf:
           - $ref: '#/components/schemas/MeioPagamentoEnum'
           - $ref: '#/components/schemas/BlankEnum'
+        origem:
+          $ref: '#/components/schemas/OrigemEnum'
         pago:
           type: boolean
           readOnly: true
@@ -2232,6 +2396,8 @@ components:
     ContaMesa:
       type: object
       properties:
+        checkout:
+          $ref: '#/components/schemas/CheckoutResumo'
         mesa:
           $ref: '#/components/schemas/MesaCliente'
         sessao_id:
@@ -2250,6 +2416,7 @@ components:
         versao_conta:
           type: integer
       required:
+      - checkout
       - conta_solicitada
       - mesa
       - pedidos
@@ -2293,7 +2460,7 @@ components:
         pedidos_prontos:
           type: array
           items:
-            $ref: '#/components/schemas/Pedido'
+            $ref: '#/components/schemas/PedidoEquipe'
         mesas_aguardando_conta:
           type: array
           items:
@@ -2306,6 +2473,18 @@ components:
       - comandas_aguardando_conta
       - mesas_aguardando_conta
       - pedidos_prontos
+    InscricaoPush:
+      type: object
+      properties:
+        endpoint:
+          type: string
+          format: uri
+        keys:
+          type: object
+          additionalProperties:
+            type: string
+      required:
+      - endpoint
     ItemPedido:
       type: object
       properties:
@@ -2538,6 +2717,18 @@ components:
       - sessao_ativa
       - sessao_id
       - status
+    OrigemEnum:
+      enum:
+      - SIMULADO
+      - EXTERNO
+      - MP_TESTE
+      - MP
+      type: string
+      description: |-
+        * `SIMULADO` - Simulação
+        * `EXTERNO` - Recebido pela equipe
+        * `MP_TESTE` - Mercado Pago · teste
+        * `MP` - Mercado Pago
     Pagamento:
       type: object
       description: Serializer para processar pagamento simulado.
@@ -2903,6 +3094,19 @@ components:
           format: uuid
           readOnly: true
           nullable: true
+        status_desde:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        operador_etapa:
+          type: integer
+          readOnly: true
+          nullable: true
+        nome_operador:
+          type: string
+          readOnly: true
+          nullable: true
         status_display:
           type: string
           readOnly: true
@@ -2916,8 +3120,11 @@ components:
       - id
       - itens
       - mesa_numero
+      - nome_operador
+      - operador_etapa
       - proximo_status
       - sessao
+      - status_desde
       - status_display
       - updated_at
       - valor_total
@@ -2956,6 +3163,77 @@ components:
       required:
       - itens
       - mesa_uuid
+    PedidoEquipe:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        sessao:
+          type: integer
+          readOnly: true
+          title: Sessão
+        mesa_numero:
+          type: integer
+          maximum: 2147483647
+          minimum: 1
+          title: Número da Mesa
+          readOnly: true
+        status:
+          $ref: '#/components/schemas/StatusEnum'
+        observacao:
+          type: string
+          title: Observação Geral
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+          title: Criado em
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+          title: Atualizado em
+        itens:
+          type: array
+          items:
+            $ref: '#/components/schemas/ItemPedido'
+          readOnly: true
+        valor_total:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          readOnly: true
+        chave_envio:
+          type: string
+          format: uuid
+          readOnly: true
+          nullable: true
+        status_desde:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        operador_etapa:
+          type: integer
+          readOnly: true
+          nullable: true
+        nome_operador:
+          type: string
+          readOnly: true
+          nullable: true
+      required:
+      - chave_envio
+      - created_at
+      - id
+      - itens
+      - mesa_numero
+      - nome_operador
+      - operador_etapa
+      - sessao
+      - status_desde
+      - updated_at
+      - valor_total
     Perfil:
       type: object
       properties:
@@ -3039,6 +3317,23 @@ components:
       required:
       - mesa_url
       - qr_code_url
+    Revisao:
+      type: object
+      properties:
+        versao_conta:
+          type: integer
+          minimum: 1
+        total_esperado:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+        sessao_id:
+          type: integer
+          minimum: 1
+      required:
+      - sessao_id
+      - total_esperado
+      - versao_conta
     RoleEnum:
       enum:
       - ADMIN
@@ -3146,10 +3441,15 @@ components:
         pedidos_pendentes:
           type: integer
           readOnly: true
+        estado_checkout:
+          type: string
+          readOnly: true
+          nullable: true
       required:
       - aberta_em
       - aberta_por
       - conta_solicitada_em
+      - estado_checkout
       - fechada_em
       - id
       - mesa

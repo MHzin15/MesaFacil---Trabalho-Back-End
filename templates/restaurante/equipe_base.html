@@ -1,9 +1,9 @@
 {% extends 'base.html' %}{% load static %}
 {% block head %}<link rel="stylesheet" href="{% static 'css/equipe.css' %}">{% endblock %}
 {% block brand_url %}{% url 'painel' %}{% endblock %}
-{% block bodyattrs %}data-staff-area="{{ equipe_area }}" data-staff-view="{{ equipe_tela }}"{% endblock %}
+{% block bodyattrs %}data-staff-area="{{ equipe_area }}" data-user="{{ user.pk }}" data-role="{{ user.perfil.role }}" data-staff-view="{{ equipe_tela }}"{% endblock %}
 {% block nav %}<span class="staff-area-label">Área da equipe</span>{% endblock %}
-{% block account_nav %}<span class="staff-account">{{ user.get_full_name|default:user.username }}</span><form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="nav-button" type="submit">Sair</button></form>{% endblock %}
+{% block account_nav %}{% include 'restaurante/avisos.html' %}<span class="staff-account">{{ user.get_full_name|default:user.username }}</span><form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="nav-button" type="submit">Sair</button></form>{% endblock %}
 {% block scripts %}<script src="{% static 'js/equipe.js' %}" defer></script>{% block workspace_scripts %}{% endblock %}{% endblock %}
 {% block content %}
 <div class="staff-workspace">

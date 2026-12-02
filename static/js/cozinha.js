@@ -10,7 +10,8 @@
   if (!preference.value || !preference.validity.valid) preference.value = '0';
   function attentionStatus() {
     const minutes = Number(preference.value);
-    byId('kitchen-attention-status').textContent = minutes > 0 ? `Ativado · após ${minutes} min` : 'Desativado';
+    preference.dataset.appliedThreshold = String(minutes);
+    byId('kitchen-attention-status').textContent = minutes > 0 ? `Destaque a partir de ${minutes} min.` : 'Destaque desativado.';
     MF.updateAges();
   }
   attentionStatus();

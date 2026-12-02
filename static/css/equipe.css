@@ -139,11 +139,10 @@ body[data-staff-view=disponibilidade] .kitchen-main-search{display:none}
 .kitchen-stages button{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:10px 14px;min-height:44px;color:var(--ink);font-size:.9rem}
 .kitchen-stages [aria-pressed=true]{background:var(--ink);color:white}
 .kitchen-stages span{padding-left:6px;font-weight:700}
-.kitchen-preferences{max-width:300px;font-size:.85rem;background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:10px 14px}
-.kitchen-preferences summary{cursor:pointer;min-height:24px;font-weight:600}
-.kitchen-attention-status{display:block;margin-top:6px;font-size:.75rem;color:var(--muted);font-weight:400}
-.kitchen-preferences label{display:block;margin:12px 0 6px}
-.kitchen-preferences p{margin:10px 0 0}
+.kitchen-preferences{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;min-height:44px;font-size:.85rem}
+.kitchen-preferences label{font-weight:700}
+.kitchen-preferences input{width:76px;min-height:44px;padding:6px 8px}
+.kitchen-preferences small{font-size:.75rem}
 .staff-main .kanban{align-items:start;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
 .staff-main .kanban.single-stage{grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr))}
 .staff-main .kanban.single-stage .kanban-column>div:not(.column-heading){display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:16px;align-items:start}
@@ -154,8 +153,9 @@ body[data-staff-view=disponibilidade] .kitchen-main-search{display:none}
 .ticket-table{display:block;font-size:1.55rem;line-height:1.3}
 .ticket-identity{display:block;font-size:.9rem;margin-top:4px}
 .order-age{display:inline-block;font-size:.9rem;color:var(--muted);margin-top:8px;background:var(--paper);padding:4px 8px;border-radius:6px}
-.order-attention{border:2px solid #a77924}
+.order-attention{border-color:#a77924}
 .order-attention .order-age{color:#67481c;background:#f6edda;font-weight:700}
+.staff-main :is(.order-card,.table-card):target{outline:2px solid var(--accent);outline-offset:3px;scroll-margin-block:20px}
 .staff-main .order-item{font-size:1.05rem;line-height:1.5;margin:16px 0;overflow-wrap:anywhere}
 .staff-main .extras,.staff-main .item-note,.staff-main .order-note,.staff-main .item-choice{font-size:1rem;line-height:1.5}
 .staff-main .item-note,.staff-main .order-note{padding:10px 12px;border-left:3px solid #ad7b26;background:#f6edda;color:var(--ink)}

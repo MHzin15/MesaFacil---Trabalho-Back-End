@@ -2,6 +2,7 @@ from decimal import Decimal
 from django.core.validators import MinValueValidator
 from django.core.exceptions import ValidationError
 from django.db import models
+from django.utils import timezone
 from django.conf import settings
 from .validators import validar_tamanho_foto
 from .opcoes import validar_grupos_opcoes, versao_opcoes
@@ -68,7 +69,9 @@ class SessaoMesaQuerySet(models.QuerySet):
             item_pedido__pedido__status='CANCELADO').order_by().values('item_pedido__pedido__sessao_id').annotate(
             total=models.Sum(models.F('preco') * models.F('item_pedido__quantidade'), output_field=money)).values('total')
         from django.db.models.functions import Coalesce
-        return self.annotate(valor_total=Coalesce(models.Subquery(base), Decimal('0.00'), output_field=money)
+        checkout_aberto = Checkout.objects.filter(sessao_id=models.OuterRef('pk'), estado__in=['CONFERIR', 'PENDENTE']).order_by('estado', '-pk')
+        return self.annotate(estado_checkout=models.Subquery(checkout_aberto.values('estado')[:1]),
+                             valor_total=Coalesce(models.Subquery(base), Decimal('0.00'), output_field=money)
                              + Coalesce(models.Subquery(extras), Decimal('0.00'), output_field=money),
                              pedidos_pendentes=models.Count('pedidos', filter=~models.Q(
                                  pedidos__status__in=['ENTREGUE', 'CANCELADO'])))
@@ -283,6 +286,14 @@ class Adicional(models.Model):
 # Pedido e Itens (RN01–RN08)
 # ============================================================
 class PedidoQuerySet(models.QuerySet):
+    def com_etapa(self):
+        evento = HistoricoStatusPedido.objects.filter(
+            pedido_id=models.OuterRef('pk'), status_novo=models.OuterRef('status'),
+        ).order_by('-alterado_em', '-pk')
+        return self.annotate(status_desde=models.Subquery(evento.values('alterado_em')[:1]),
+                             operador_etapa=models.Subquery(evento.values('alterado_por_id')[:1]),
+                             nome_operador=models.Subquery(evento.values('alterado_por__username')[:1]))
+
     def para_exibicao(self):
         return self.select_related('sessao__mesa').prefetch_related(models.Prefetch(
             'itens', queryset=ItemPedido.objects.select_related('produto').prefetch_related(
@@ -475,9 +486,12 @@ class HistoricoStatusPedido(models.Model):
 
 
 # ============================================================
-# Conta / Pagamento Simulado (RF19–RF22, RN09–RN10)
+# Conta e recebimentos (RF19–RF22, RN09–RN10)
 # ============================================================
 class Conta(models.Model):
+    ORIGENS = [('SIMULADO', 'Simulação'), ('EXTERNO', 'Recebido pela equipe'),
+               ('MP_TESTE', 'Mercado Pago · teste'), ('MP', 'Mercado Pago')]
+    origem = models.CharField(max_length=12, choices=ORIGENS, default='SIMULADO')
     MEIO_PAGAMENTO_CHOICES = [
         ('PIX', 'Pix'),
         ('CARTAO', 'Cartão'),
@@ -526,3 +540,57 @@ class Conta(models.Model):
         total = self.sessao.total_consumo()
         self.valor_total = total
         return total
+
+
+class Checkout(models.Model):
+    referencia = models.UUIDField(default=uuid.uuid4, unique=True, editable=False)
+    sessao = models.ForeignKey(SessaoMesa, related_name='checkouts', on_delete=models.PROTECT)
+    valor = models.DecimalField(max_digits=10, decimal_places=2)
+    versao = models.PositiveIntegerField()
+    versao_conferida = models.PositiveIntegerField()
+    recebedor = models.CharField(max_length=64)
+    producao = models.BooleanField()
+    estado = models.CharField(max_length=20, default='PENDENTE')
+    preferencia = models.CharField(max_length=160, blank=True)
+    url = models.URLField(max_length=1000, blank=True)
+    expira_em = models.DateTimeField()
+    criado_em = models.DateTimeField(auto_now_add=True)
+    pagamento_aprovado = models.CharField(max_length=64, blank=True)
+    motivo = models.CharField(max_length=180, blank=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=['sessao'],
+            condition=models.Q(estado='PENDENTE'), name='checkout_em_aberto_unico')]
+
+
+class TransacaoGateway(models.Model):
+    checkout = models.ForeignKey(Checkout, related_name='transacoes', on_delete=models.PROTECT)
+    pagamento_id = models.CharField(max_length=64, unique=True)
+    status = models.CharField(max_length=40)
+    atualizado_em = models.DateTimeField(auto_now=True)
+
+
+class InscricaoPush(models.Model):
+    usuario = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    sessao_login = models.CharField(max_length=40)
+    endpoint = models.URLField(max_length=2048, unique=True)
+    chaves = models.JSONField()
+
+
+class AvisoEquipe(models.Model):
+    grupo = models.CharField(max_length=12, db_index=True)
+    chave = models.CharField(max_length=100, db_index=True)
+    mensagem = models.CharField(max_length=200)
+    caminho = models.CharField(max_length=180)
+    pendente = models.BooleanField(default=True)
+    autor_id_evento = models.PositiveBigIntegerField(null=True)
+    destinatario_id = models.PositiveBigIntegerField(null=True)
+    expira_em = models.DateTimeField(null=True)
+    criado_em = models.DateTimeField(auto_now_add=True)
+
+
+class EnvioPush(models.Model):
+    aviso = models.ForeignKey(AvisoEquipe, on_delete=models.CASCADE)
+    inscricao = models.ForeignKey(InscricaoPush, on_delete=models.CASCADE)
+    tentativas = models.PositiveIntegerField(default=0)
+    proximo_em = models.DateTimeField(default=timezone.now, db_index=True)

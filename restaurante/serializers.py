@@ -137,11 +137,12 @@ class SessaoMesaSerializer(serializers.ModelSerializer):
 
 
 class SessaoMesaResumoSerializer(SessaoMesaSerializer):
+    estado_checkout = serializers.CharField(read_only=True, allow_null=True)
     valor_total = serializers.DecimalField(max_digits=22, decimal_places=2, read_only=True)
     pedidos_pendentes = serializers.IntegerField(read_only=True)
 
     class Meta(SessaoMesaSerializer.Meta):
-        fields = SessaoMesaSerializer.Meta.fields + ['valor_total', 'pedidos_pendentes']
+        fields = SessaoMesaSerializer.Meta.fields + ['valor_total', 'pedidos_pendentes', 'estado_checkout']
 
 
 # ============================================================
@@ -239,13 +240,22 @@ class ProdutoDisponibilidadeSerializer(serializers.Serializer):
         return value
 
 
-class PedidoCozinhaSerializer(PedidoSerializer):
+class PedidoEquipeSerializer(PedidoSerializer):
+    status_desde = serializers.DateTimeField(read_only=True, allow_null=True)
+    operador_etapa = serializers.IntegerField(read_only=True, allow_null=True)
+    nome_operador = serializers.CharField(read_only=True, allow_null=True)
+
+    class Meta(PedidoSerializer.Meta):
+        fields = PedidoSerializer.Meta.fields + ['status_desde', 'operador_etapa', 'nome_operador']
+
+
+class PedidoCozinhaSerializer(PedidoEquipeSerializer):
     """Dados do cartão e ações de preparo para atualização por polling."""
     status_display = serializers.CharField(source='get_status_display', read_only=True)
     proximo_status = serializers.SerializerMethodField()
 
-    class Meta(PedidoSerializer.Meta):
-        fields = PedidoSerializer.Meta.fields + ['status_display', 'proximo_status']
+    class Meta(PedidoEquipeSerializer.Meta):
+        fields = PedidoEquipeSerializer.Meta.fields + ['status_display', 'proximo_status']
 
     def get_proximo_status(self, obj) -> str | None:
         return {'RECEBIDO': 'EM_PREPARACAO', 'EM_PREPARACAO': 'PRONTO'}.get(obj.status)
@@ -281,13 +291,13 @@ class ContaSerializer(serializers.ModelSerializer):
         model = Conta
         fields = [
             'id', 'sessao', 'mesa_numero', 'valor_total',
-            'meio_pagamento', 'pago', 'pago_em', 'criado_em',
+            'meio_pagamento', 'origem', 'pago', 'pago_em', 'criado_em',
         ]
         read_only_fields = ['sessao', 'valor_total', 'pago', 'pago_em', 'criado_em']
 
 
 class PagamentoSerializer(serializers.Serializer):
-    """Serializer para processar pagamento simulado."""
+    """Conferência de recebimento presencial pelo caixa."""
     meio_pagamento = serializers.ChoiceField(choices=Conta.MEIO_PAGAMENTO_CHOICES)
     total_esperado = serializers.DecimalField(max_digits=10, decimal_places=2, min_value=0)
     versao_conta = serializers.IntegerField(min_value=1)

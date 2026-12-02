@@ -55,11 +55,12 @@ Para conferir o cálculo, use Hambúrguer Clássico com Bacon e Queijo Cheddar:
 
 ## 4. Feche a conta
 
-1. Na aba do **cliente**, clique **Pedir a conta**.
-2. Na aba do **garçom**, encontre a solicitação e clique **Conferir e finalizar**.
-3. Escolha **Pix**, **Cartão** ou **Dinheiro no caixa**.
-4. Clique **Confirmar pagamento simulado**.
-5. Confira: a mesa deve ficar **livre** e o cliente deve ver a sessão encerrada.
+1. No celular, abra **Minha conta** após a entrega e confira os itens e o total.
+2. Com o Checkout Pro configurado em teste, toque em **Pagar com Pix ou cartão** e conclua a compra com o comprador de teste. A mesa continua ocupada enquanto a transação estiver pendente.
+3. No salão, abra a comanda para acompanhar a confirmação. Se a notificação de teste demorar, toque em **Consultar pagamento online**. Após a aprovação, confira a mesa livre.
+4. Em **Gestão → Pedidos**, abra o mesmo pedido. Mostre os tempos de preparo e espera pela retirada, a observação do cliente e o valor da conta. Em **Recebimentos**, a origem identifica a compra de teste.
+
+Para apresentar o fechamento presencial, use outra comanda. O cliente toca em **Pagar com a equipe**. Após receber no caixa ou na maquininha, o garçom abre **Conferir comanda**, escolhe a forma e toca em **Confirmar recebimento**. Esse lançamento entra nos totais de recebimentos. Para ensaiar o fluxo presencial, use o banco local de apresentação.
 
 Se houver outro pedido ainda em preparo ou entrega, finalize esse pedido antes de
 pagar a conta. Para testar conta acumulada, envie dois pedidos antes do fechamento.

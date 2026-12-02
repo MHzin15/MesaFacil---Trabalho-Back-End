@@ -104,16 +104,21 @@ window.MF = (() => {
     return minutes < 1 ? 'agora' : minutes < 60 ? `há ${minutes} min` : `há ${Math.floor(minutes / 60)} h ${minutes % 60} min`;
   }
   function updateAges() {
+    const limit = Number(document.getElementById('kitchen-attention')?.dataset.appliedThreshold || 0);
+    const now = Date.now();
     document.querySelectorAll('[data-age]').forEach(n => {
-      const text = `${n.dataset.ageLabel || ''}${elapsed(n.dataset.age)}`;
+      const delayed = limit > 0 && (now - Date.parse(n.dataset.age)) >= limit * 60000;
+      const text = `${delayed ? 'Demorado · ' : ''}${n.dataset.ageLabel || ''}${elapsed(n.dataset.age)}`;
       if (n.textContent !== text) n.textContent = text;
-      const limit = Number(document.getElementById('kitchen-attention')?.value || 0);
-      n.closest('.order-card')?.classList.toggle('order-attention', limit > 0 && (Date.now() - Date.parse(n.dataset.age)) >= limit * 60000);
+      n.closest('.order-card')?.classList.toggle('order-attention', delayed);
     });
   }
   setInterval(updateAges, 30000);
   function orderCard(pedido, action = '') {
-    return `<article class="surface order-card"><div class="order-header"><div><strong class="ticket-table">Mesa ${String(pedido.mesa_numero).padStart(2,'0')}</strong><span class="ticket-identity">Comanda #${pedido.sessao} · Pedido #${pedido.id}</span></div><time class="order-age" datetime="${escape(pedido.created_at)}" data-age="${escape(pedido.created_at)}" data-age-label="Pedido ">Pedido ${elapsed(pedido.created_at)}</time></div>${itemList(pedido)}${pedido.observacao ? `<p class="order-note"><strong>Observação do pedido:</strong> ${escape(pedido.observacao)}</p>` : ''}${action}</article>`;
+    const timed = 'status_desde' in pedido;
+    const since = timed ? pedido.status_desde : pedido.created_at;
+    const label = timed ? (statusNames[pedido.status] || 'Pedido') + ' ' : 'Pedido ';
+    return `<article id="pedido-${pedido.id}" class="surface order-card"><div class="order-header"><div><strong class="ticket-table">Mesa ${String(pedido.mesa_numero).padStart(2,'0')}</strong><span class="ticket-identity">Comanda #${pedido.sessao} · Pedido #${pedido.id}</span></div><time class="order-age" datetime="${escape(since)}" data-age="${escape(since)}" data-age-label="${escape(label)}">${escape(label)}${elapsed(since)}</time></div>${itemList(pedido)}${pedido.observacao ? `<p class="order-note"><strong>Observação do pedido:</strong> ${escape(pedido.observacao)}</p>` : ''}${action}</article>`;
   }
   document.addEventListener('click', event => {
     const button = event.target.closest('[data-close]');

@@ -5,8 +5,22 @@
 {% block workspace_tools %}<div class="staff-search kitchen-main-search"><label for="buscar-pedido" class="visually-hidden">Buscar mesa, pedido ou item</label><input id="buscar-pedido" class="form-control" type="search" placeholder="Buscar mesa, pedido ou item" autocomplete="off"></div>{% endblock %}
 {% block workspace_content %}
 <section data-staff-screen="fila" {% if equipe_tela != 'fila' %}hidden{% endif %}>
-  <p class="queue-caption muted small">Mais antigos primeiro · tempo desde o envio</p>
-  <div class="kitchen-controls"><div class="kitchen-stages" role="group" aria-label="Etapa do pedido"><button data-kitchen-stage="TODOS" type="button" aria-pressed="true">Todas</button><button data-kitchen-stage="RECEBIDO" type="button" aria-pressed="false">Recebidos <span id="stage-RECEBIDO">0</span></button><button data-kitchen-stage="EM_PREPARACAO" type="button" aria-pressed="false">Em preparo <span id="stage-EM_PREPARACAO">0</span></button><button data-kitchen-stage="PRONTO" type="button" aria-pressed="false">Prontos <span id="stage-PRONTO">0</span></button></div><details class="kitchen-preferences"><summary>Destacar pedidos demorados<span id="kitchen-attention-status" class="kitchen-attention-status" role="status">Desativado</span></summary><label for="kitchen-attention">Destacar após quantos minutos?</label><input id="kitchen-attention" class="form-control" type="number" min="0" max="240" step="1" value="0" aria-describedby="kitchen-attention-help"><p id="kitchen-attention-help" class="small muted">Adiciona uma borda amarela aos pedidos que atingirem esse tempo desde o envio. Não emite som nem altera a fila. Use 0 para desativar. Salvo apenas neste aparelho.</p></details></div>
+  <p class="queue-caption muted small">Mais antigos primeiro · tempo na etapa atual</p>
+  <div class="kitchen-controls">
+    <div class="kitchen-stages" role="group" aria-label="Etapa do pedido">
+      <button data-kitchen-stage="TODOS" type="button" aria-pressed="true">Todas</button>
+      <button data-kitchen-stage="RECEBIDO" type="button" aria-pressed="false">Recebidos <span id="stage-RECEBIDO">0</span></button>
+      <button data-kitchen-stage="EM_PREPARACAO" type="button" aria-pressed="false">Em preparo <span id="stage-EM_PREPARACAO">0</span></button>
+      <button data-kitchen-stage="PRONTO" type="button" aria-pressed="false">Prontos <span id="stage-PRONTO">0</span></button>
+    </div>
+    <div class="kitchen-preferences">
+      <label for="kitchen-attention">Destacar a partir de</label>
+      <input id="kitchen-attention" class="form-control" type="number" min="0" max="240" step="1" required value="0" aria-describedby="kitchen-attention-unit kitchen-attention-help">
+      <span id="kitchen-attention-unit">min</span>
+      <small id="kitchen-attention-help" class="muted">0 desativa. Salvo neste aparelho.</small>
+      <span class="visually-hidden" id="kitchen-attention-status" role="status"></span>
+    </div>
+  </div>
   <div class="kanban"><section class="kanban-column"><div class="column-heading"><h2><span class="status-dot received"></span>Recebidos</h2><span id="count-RECEBIDO" class="count-badge">0</span></div><div id="RECEBIDO"></div></section><section class="kanban-column"><div class="column-heading"><h2><span class="status-dot preparing"></span>Em preparação</h2><span id="count-EM_PREPARACAO" class="count-badge">0</span></div><div id="EM_PREPARACAO"></div></section><section class="kanban-column"><div class="column-heading"><h2><span class="status-dot ready"></span>Prontos</h2><span id="count-PRONTO" class="count-badge">0</span></div><div id="PRONTO"></div></section></div>
 </section>
 <section data-staff-screen="disponibilidade" {% if equipe_tela != 'disponibilidade' %}hidden{% endif %}>

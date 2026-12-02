@@ -23,7 +23,8 @@ from restaurante import services
 from restaurante.models import Adicional, Categoria, Conta, Mesa, Pedido, Perfil, SessaoMesa
 from restaurante.pages import equipe
 from restaurante.serializers import ProdutoSerializer
-from restaurante.models import Produto
+from restaurante.models import Checkout, Produto
+from restaurante.tempos import tempos_pedido, resumo_tempos
 from .forms import (AdicionalForm, CategoriaForm, FuncionarioForm, MesaForm, PedidoFiltroForm,
                     PeriodoForm, PrecoForm, ProdutoForm, RedefinirSenhaForm, CancelamentoExcepcionalForm)
 
@@ -91,20 +92,16 @@ def periodo(request, form_class=PeriodoForm):
 def inicio(request):
     today = timezone.localdate()
     start, end = limites({'inicio': today, 'fim': today})
-    recebidos = Conta.objects.filter(pago=True, pago_em__range=(start, end)).aggregate(
+    recebidos = Conta.objects.filter(pago=True, origem__in=['EXTERNO', 'MP'], pago_em__range=(start, end)).aggregate(
         total=Sum('valor_total', default=Decimal('0.00')), quantidade=Count('id'))
-    pedidos = Pedido.objects.filter(created_at__range=(start, end))
-    counts = dict(pedidos.values('status').annotate(n=Count('id')).values_list('status', 'n'))
-    return page(request, 'inicio', 'inicio', 'Seu restaurante, em dia.',
-                'Acompanhe o atendimento e resolva o que precisa da sua atenção.',
-                hoje=today, recebidos=recebidos, pedidos_hoje=pedidos.count(),
-                em_preparo=counts.get('RECEBIDO', 0) + counts.get('EM_PREPARACAO', 0),
-                cancelados=counts.get('CANCELADO', 0),
+    em_andamento = Pedido.objects.filter(sessao__ativa=True).exclude(status__in=['ENTREGUE', 'CANCELADO']).count()
+    contas_pendentes = list(SessaoMesa.objects.filter(ativa=True, conta_solicitada=True)
+                           .select_related('mesa').order_by('conta_solicitada_em', 'pk')[:6])
+    return page(request, 'inicio', 'inicio', 'Visão geral', 'Acompanhe o turno atual.',
+                hoje=today, recebidos=recebidos, em_andamento=em_andamento,
                 ocupadas=Mesa.objects.filter(sessoes__ativa=True).distinct().count(),
-                contas_pendentes=SessaoMesa.objects.filter(ativa=True, conta_solicitada=True).select_related('mesa'),
-                indisponiveis=Produto.objects.filter(disponivel=False).count(),
-                recentes=Pedido.objects.para_exibicao()[:5],
-                atividades=LogEntry.objects.select_related('user').order_by('-action_time')[:5])
+                contas_pendentes=contas_pendentes[:5], mais_contas_pendentes=len(contas_pendentes) > 5,
+                indisponiveis=Produto.objects.filter(disponivel=False).count())
 
 
 @equipe('ADMIN')
@@ -325,7 +322,7 @@ def pedido(request, pk):
             evento.autor_nome = 'Cliente'
     return page(request, 'pedido', 'pedidos', f'Pedido #{obj.pk}',
                 f'Mesa {obj.sessao.mesa.numero} · {obj.get_status_display()}', pedido=obj,
-                historico=historico)
+                historico=historico, pagamentos=obj.sessao.checkouts.prefetch_related('transacoes').order_by('-pk'), tempos=tempos_pedido(historico))
 
 
 @equipe('ADMIN')
@@ -367,7 +364,8 @@ def relatorios(request):
         qs = qs.filter(pago_em__range=limites(form.cleaned_data))
     else:
         qs = qs.none()
-    resumo = qs.aggregate(total=Sum('valor_total', default=Decimal('0.00')), quantidade=Count('id'))
+    recebimentos = qs.filter(origem__in=['EXTERNO', 'MP'])
+    resumo = recebimentos.aggregate(total=Sum('valor_total', default=Decimal('0.00')), quantidade=Count('id'))
     resumo['ticket'] = resumo['total'] / resumo['quantidade'] if resumo['quantidade'] else Decimal('0.00')
     if request.GET.get('exportar') == 'csv' and form.is_valid():
         if qs.count() > 10000:
@@ -377,17 +375,18 @@ def relatorios(request):
             response['Content-Disposition'] = 'attachment; filename="recebimentos-mesafacil.csv"'
             response.write('\ufeff')
             writer = csv.writer(response, delimiter=';')
-            writer.writerow(['Conta', 'Mesa', 'Data', 'Forma de pagamento', 'Valor (R$)'])
+            writer.writerow(['Conta', 'Mesa', 'Data', 'Forma de pagamento', 'Origem', 'Valor (R$)'])
             for conta in qs.order_by('-pago_em', '-id').iterator(chunk_size=500):
                 writer.writerow([conta.pk, conta.sessao.mesa.numero, timezone.localtime(conta.pago_em).strftime('%d/%m/%Y %H:%M'),
-                                 conta.get_meio_pagamento_display(), f'{conta.valor_total:.2f}'.replace('.', ',')])
+                                 conta.get_meio_pagamento_display(), conta.get_origem_display(), f'{conta.valor_total:.2f}'.replace('.', ',')])
             return response
-    meios = list(qs.order_by().values('meio_pagamento').annotate(total=Sum('valor_total'), quantidade=Count('id')))
+    meios = list(recebimentos.order_by().values('meio_pagamento').annotate(total=Sum('valor_total'), quantidade=Count('id')))
     for meio in meios:
         meio['nome'] = dict(Conta.MEIO_PAGAMENTO_CHOICES).get(meio['meio_pagamento'], 'Não informado')
     return page(request, 'relatorios', 'relatorios', 'Recebimentos e relatórios',
                 'Confira as contas fechadas e os valores registrados por período.',
-                form=form, resumo=resumo, meios=meios, **paginate(request, qs.order_by('-pago_em', '-id')))
+                conferencias=Checkout.objects.filter(estado='CONFERIR').select_related('sessao__mesa').prefetch_related('transacoes'),
+                form=form, resumo=resumo, meios=meios, tempos=resumo_tempos(limites(form.cleaned_data)) if form.is_valid() else [], **paginate(request, qs.order_by('-pago_em', '-id')))
 
 
 @equipe('ADMIN')

@@ -1,0 +1,3 @@
+# Paper remoto para propostas visuais do MesaFácil. Autenticação via OAuth.
+[mcp_servers.paper]
+url = "https://mcp.paper.design"

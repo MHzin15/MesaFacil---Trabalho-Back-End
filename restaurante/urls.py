@@ -1,6 +1,6 @@
 from django.urls import path, include
 from rest_framework.routers import DefaultRouter
-from . import views, qr, comandas
+from . import views, qr, comandas, mercadopago, avisos
 
 router = DefaultRouter()
 router.register(r'categorias', views.CategoriaViewSet)
@@ -36,6 +36,8 @@ urlpatterns = [
     path('pedidos/<int:pedido_id>/status/', views.alterar_status_pedido, name='alterar-status-pedido'),
     path('mesa/<uuid:uuid>/pedidos/', views.pedidos_da_mesa, name='pedidos-da-mesa'),
 
+    path('equipe/avisos/', avisos.central, name='avisos-equipe'),
+    path('equipe/push/', avisos.inscricao, name='inscricao-push'),
     # Painel da Cozinha
     path('cozinha/', views.painel_cozinha, name='painel-cozinha'),
     path('produtos/<int:produto_id>/disponibilidade/', views.marcar_disponibilidade_produto, name='disponibilidade-produto'),
@@ -44,6 +46,9 @@ urlpatterns = [
     path('garcom/', views.painel_garcom, name='painel-garcom'),
     path('garcom/mapa-mesas/', views.mapa_mesas, name='mapa-mesas'),
 
+    path('mesa/<uuid:uuid>/checkout/', mercadopago.iniciar, name='iniciar-checkout'),
+    path('sessoes/<int:sessao_id>/conferir-checkout/', mercadopago.conferir, name='conferir-checkout'),
+    path('pagamentos/mercadopago/webhook/', mercadopago.webhook, name='webhook-mp'),
     # Conta e Pagamento
     path('mesa/<uuid:uuid>/conta/', views.ver_conta, name='ver-conta'),
     path('mesa/<uuid:uuid>/solicitar-conta/', views.solicitar_conta, name='solicitar-conta'),

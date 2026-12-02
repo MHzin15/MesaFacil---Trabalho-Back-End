@@ -75,7 +75,7 @@ class WaiterTests(TestCase):
         self.assertEqual(self.client.get('/garcom/').status_code, 403)
         self.assertEqual(self.client.get(f'/api/sessoes/{sessao.pk}/conta/').status_code, 403)
         self.client.force_login(self.garcom)
-        self.assertContains(self.client.get('/garcom/'), 'Confirmar pagamento simulado')
+        self.assertContains(self.client.get('/garcom/'), 'Confirmar recebimento')
         self.assertEqual(self.client.get('/painel/')['Location'], '/garcom/')
         self.assertEqual(self.client.get(f'/api/sessoes/{sessao.pk}/conta/').status_code, 200)
 

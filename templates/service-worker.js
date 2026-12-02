@@ -1,6 +1,6 @@
 {% load static %}
 'use strict';
-const CACHE = 'mesafacil-public-v7';
+const CACHE = 'mesafacil-public-v8';
 const OFFLINE = '/offline/';
 const ASSETS = [OFFLINE, '/manifest.webmanifest',
   '{% static "js/offline.js" %}', '{% static "css/style.css" %}', '{% static "css/cliente.css" %}', '{% static "css/equipe.css" %}', '{% static "vendor/bootstrap.min.css" %}',
@@ -52,4 +52,20 @@ self.addEventListener('fetch', event => {
     })());
   }
   // API privada, imagens de QR e qualquer escrita nunca entram no Cache API.
+});
+
+self.addEventListener('push', event => {
+  if (!event.data) return;
+  const a = event.data.json();
+  event.waitUntil((async () => {
+    const windows = await self.clients.matchAll({type:'window', includeUncontrolled:true});
+    if (windows.some(w => w.visibilityState === 'visible' && /^\/(cozinha|garcom|admin)\//.test(new URL(w.url).pathname))) return;
+    await self.registration.showNotification('MesaFácil', {body:a.mensagem, tag:'aviso-'+a.id,
+      icon:'/static/icons/icon-192.png', data:{caminho:a.caminho}});
+  })());
+});
+self.addEventListener('notificationclick', event => {
+  event.notification.close();
+  const url = new URL(event.notification.data.caminho, self.location.origin);
+  if (url.origin === self.location.origin) event.waitUntil(clients.openWindow(url.href));
 });

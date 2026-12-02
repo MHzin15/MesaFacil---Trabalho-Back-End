@@ -1,8 +1,8 @@
 # MesaFácil
 
 Pedidos por QR Code em um restaurante, com Python, Django, DRF e PostgreSQL.
-O MVP inclui cardápio, carrinho, pedidos, cozinha, garçom, conta, pagamento
-simulado e PWA. A implementação seguiu [o plano](docs/AVALIACAO_E_PLANO_2026-10-23.md);
+O sistema inclui cardápio, carrinho, acompanhamento de pedidos, painéis da equipe e PWA.
+O cliente pode pagar pelo Mercado Pago Checkout Pro quando o restaurante o habilita. O caixa também registra recebimentos presenciais. A implementação seguiu [o plano](docs/AVALIACAO_E_PLANO_2026-10-23.md);
 consulte [o aceite final](docs/ACEITE_FINAL.md) para evidências e demonstrações ainda pendentes.
 Acompanhe as entregas em [docs/EXECUCAO.md](docs/EXECUCAO.md).
 Para ligar o projeto, conectar o pgAdmin e ensaiar cada papel pelas telas, siga
@@ -15,6 +15,8 @@ As correções de segurança, evidências e orientações de atualização estã
 [auditoria de segurança de 01/11](docs/AUDITORIA_SEGURANCA_2026-11-01.md).
 A administração agora oferece um [painel de gestão do restaurante](docs/GESTAO_RESTAURANTE.md),
 com equipe, recuperação de acesso, mesas, cardápio, preços, pedidos e relatórios.
+
+O [guia de checkout e avisos da equipe](docs/CHECKOUT_E_AVISOS.md) descreve a configuração do Mercado Pago, os alertas com a tela bloqueada e o ensaio do atendimento.
 
 ## Stack
 
@@ -139,11 +141,11 @@ não testa a rede nem substitui o fluxo presencial.
 - Contratos e pendências detalhados no plano e no registro de execução.
 
 A geração atual de QR é POST /api/mesas/<id>/gerar_qrcode/.
-A API usa sessões Django e exige CSRF em toda escrita, inclusive anônima.
+A API usa sessões Django e exige CSRF nas escritas pelo navegador, inclusive anônimas. O webhook do Mercado Pago autentica a notificação pela assinatura do provedor.
 A identificação GET /api/mesa/<UUID>/ estabelece o contexto e cookie CSRF;
 criar o primeiro pedido exige atendimento_id obtido no contexto. Cada tentativa mantém esse atendimento_id e chave_envio, mesmo em retries. sessao_id pode ser nulo no primeiro envio; os seguintes usam o ID da própria comanda. Leituras privadas aceitam ?atendimento_id=UUID para permanecer no destino da aba. Envie X-CSRFToken nas escritas Fetch.
 QR Code é baixado por GET /api/mesas/<id>/qr-code/ com perfil ADMIN.
-O garçom acessa /garcom/: mapa de mesas, entregas, contas e pagamento simulado.
+Em /garcom/ a equipe acompanha mesas, retira pedidos prontos, confere pagamentos online e registra recebimentos presenciais.
 A cozinha também pode cancelar um pedido recebido, antes de iniciar o preparo.
 O PWA tem manifesto, instalação e página offline; consulte [docs/PWA.md](docs/PWA.md).
 

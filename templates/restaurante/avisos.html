@@ -1,0 +1,40 @@
+{% load static %}
+<div class="staff-notices" data-notices>
+  <button type="button" class="nav-button notice-trigger" id="abrir-avisos" aria-haspopup="dialog" aria-label="Abrir avisos">
+    <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg>
+    <span>Avisos</span><span class="notice-count" id="avisos-numero" hidden>0</span>
+  </button>
+  <dialog class="notice-drawer" id="central-avisos" aria-labelledby="titulo-avisos">
+    <div class="notice-header">
+      <h2 id="titulo-avisos">Avisos</h2>
+      <button type="button" class="nav-button" data-close="central-avisos" autofocus>Fechar</button>
+    </div>
+    <div class="notice-tabs" role="group" aria-label="Exibição dos avisos">
+      <button type="button" class="nav-button" id="avisos-tab-pendentes" aria-pressed="true" aria-controls="avisos-pendentes">Para agir <span class="notice-count" id="avisos-total" hidden>0</span></button>
+      <button type="button" class="nav-button" id="avisos-tab-historico" aria-pressed="false" aria-controls="avisos-historico">Histórico</button>
+    </div>
+    <div class="notice-scroll">
+      <p id="avisos-carregamento" class="notice-state" role="status">Carregando avisos…</p>
+      <p id="avisos-ajuda" class="notice-state" hidden>A pendência sai da lista quando a ação é concluída.</p>
+      <ul class="notice-list" id="avisos-pendentes" aria-labelledby="avisos-tab-pendentes"></ul>
+      <ul class="notice-list" id="avisos-historico" aria-labelledby="avisos-tab-historico" hidden></ul>
+    </div>
+    <footer class="notice-controls">
+      <div class="notice-sound">
+        <span><strong id="avisos-som-rotulo">Som dos avisos</strong><small class="muted">Neste aparelho</small></span>
+        <button type="button" class="nav-button" id="avisos-som" role="switch" aria-checked="false" aria-labelledby="avisos-som-rotulo">Desativado</button>
+      </div>
+      <button type="button" class="btn btn-outline-primary" id="avisos-push" hidden>Ativar avisos no aparelho</button>
+      <p id="avisos-config" class="small muted" role="status"></p>
+    </footer>
+  </dialog>
+  <p id="aviso-anuncio" class="visually-hidden" role="status"></p>
+  <aside id="aviso-popup" class="notice-popup" aria-label="Novo aviso" hidden>
+    <p id="aviso-mensagem"></p>
+    <div class="notice-popup-actions">
+      <a class="nav-button notice-link" id="aviso-link"></a>
+      <button class="nav-button" type="button" aria-label="Dispensar aviso">×</button>
+    </div>
+  </aside>
+</div>
+<script src="{% static 'js/avisos.js' %}" defer></script>

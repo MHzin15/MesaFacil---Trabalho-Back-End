@@ -123,7 +123,7 @@ class ConcurrencyTests(TransactionTestCase):
     def test_login_limit_is_atomic_across_workers(self):
         from django.test import RequestFactory
         from rest_framework.exceptions import PermissionDenied
-        from .middleware import LoginRateLimit
+        from ..middleware import LoginRateLimit
 
         def attempt():
             request = RequestFactory().post('/entrar/', {'username': 'concorrencia'})
@@ -133,3 +133,23 @@ class ConcurrencyTests(TransactionTestCase):
 
         with self.settings(LOGIN_RATE_LIMIT_ACCOUNT=1, LOGIN_RATE_LIMIT_IP=10):
             self.assertCountEqual(self.race([attempt, attempt]), ['ok', 'rejeitado'])
+
+    def test_webhooks_simultaneos_fecham_a_conta_uma_vez(self):
+        from datetime import timedelta
+        from django.utils import timezone
+        from restaurante.mercadopago import registrar
+        from restaurante.models import AvisoEquipe, Checkout, ItemPedido, TransacaoGateway
+
+        sessao = services.abrir(self.mesa.pk, self.admin)
+        produto = Produto.objects.create(categoria=Categoria.objects.create(nome='Pratos'), nome='Prato', preco='10.00')
+        pedido = Pedido.objects.create(sessao=sessao, status='ENTREGUE')
+        ItemPedido.objects.create(pedido=pedido, produto=produto, quantidade=1, preco_unitario='10.00')
+        t = Checkout.objects.create(sessao=sessao, versao=sessao.versao_conta, versao_conferida=sessao.versao_conta,
+            valor='10.00', recebedor='42', producao=False, expira_em=timezone.now()+timedelta(minutes=30))
+        pagamento = dict(id=123, external_reference=str(t.referencia), collector_id=42, live_mode=False,
+            transaction_amount='10.00', currency_id='BRL', payment_method_id='pix', status='approved')
+
+        self.assertEqual(self.race([lambda: registrar(pagamento)] * 2), ['ok', 'ok'])
+        self.assertEqual(Conta.objects.filter(sessao=sessao, pago=True).count(), 1)
+        self.assertEqual(TransacaoGateway.objects.filter(checkout=t).count(), 1)
+        self.assertEqual(AvisoEquipe.objects.filter(chave=f'conta:{sessao.pk}', mensagem__contains='encerrado').count(), 1)
