@@ -5,13 +5,7 @@
 {% block head %}<meta name="robots" content="noindex,nofollow"><link rel="stylesheet" href="{% static 'css/gestao.css' %}">{% endblock %}
 {% block scripts %}<script src="{% static 'js/gestao.js' %}" defer></script>{% endblock %}
 {% block nav %}
-  <details class="g-area-picker">
-    <summary class="nav-button" aria-label="Área de trabalho. Atual: Gestão">Gestão</summary>
-    <div class="g-area-options">
-      <a href="{% url 'garcom' %}">Salão</a>
-      <a href="{% url 'cozinha' %}">Cozinha</a>
-    </div>
-  </details>
+  {% include 'restaurante/area_picker.html' with area_atual='gestao' nome_area='Gestão' %}
 {% endblock %}
 {% block account_nav %}
   {% include 'restaurante/avisos.html' %}

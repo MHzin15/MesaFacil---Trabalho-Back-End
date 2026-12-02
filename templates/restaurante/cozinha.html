@@ -3,6 +3,17 @@
 {% block page %}cozinha{% endblock %}
 {% block workspace_scripts %}<script src="{% static 'js/cozinha.js' %}" defer></script>{% endblock %}
 {% block workspace_tools %}<div class="staff-search kitchen-main-search"><label for="buscar-pedido" class="visually-hidden">Buscar mesa, pedido ou item</label><input id="buscar-pedido" class="form-control" type="search" placeholder="Buscar mesa, pedido ou item" autocomplete="off"></div>{% endblock %}
+{% block sidebar_tools %}
+<div class="staff-sidebar-tools kitchen-preferences" data-staff-tools="fila" {% if equipe_tela != 'fila' %}hidden{% endif %}>
+  <label for="kitchen-attention">Destacar a partir de</label>
+  <div class="kitchen-threshold">
+    <input id="kitchen-attention" class="form-control" type="number" min="0" max="240" step="1" required value="0" aria-describedby="kitchen-attention-unit kitchen-attention-help">
+    <span id="kitchen-attention-unit">min</span>
+  </div>
+  <small id="kitchen-attention-help" class="muted">0 desativa. Salvo neste aparelho.</small>
+  <span class="visually-hidden" id="kitchen-attention-status" role="status"></span>
+</div>
+{% endblock %}
 {% block workspace_content %}
 <section data-staff-screen="fila" {% if equipe_tela != 'fila' %}hidden{% endif %}>
   <p class="queue-caption muted small">Mais antigos primeiro · tempo na etapa atual</p>
@@ -12,13 +23,6 @@
       <button data-kitchen-stage="RECEBIDO" type="button" aria-pressed="false">Recebidos <span id="stage-RECEBIDO">0</span></button>
       <button data-kitchen-stage="EM_PREPARACAO" type="button" aria-pressed="false">Em preparo <span id="stage-EM_PREPARACAO">0</span></button>
       <button data-kitchen-stage="PRONTO" type="button" aria-pressed="false">Prontos <span id="stage-PRONTO">0</span></button>
-    </div>
-    <div class="kitchen-preferences">
-      <label for="kitchen-attention">Destacar a partir de</label>
-      <input id="kitchen-attention" class="form-control" type="number" min="0" max="240" step="1" required value="0" aria-describedby="kitchen-attention-unit kitchen-attention-help">
-      <span id="kitchen-attention-unit">min</span>
-      <small id="kitchen-attention-help" class="muted">0 desativa. Salvo neste aparelho.</small>
-      <span class="visually-hidden" id="kitchen-attention-status" role="status"></span>
     </div>
   </div>
   <div class="kanban"><section class="kanban-column"><div class="column-heading"><h2><span class="status-dot received"></span>Recebidos</h2><span id="count-RECEBIDO" class="count-badge">0</span></div><div id="RECEBIDO"></div></section><section class="kanban-column"><div class="column-heading"><h2><span class="status-dot preparing"></span>Em preparação</h2><span id="count-EM_PREPARACAO" class="count-badge">0</span></div><div id="EM_PREPARACAO"></div></section><section class="kanban-column"><div class="column-heading"><h2><span class="status-dot ready"></span>Prontos</h2><span id="count-PRONTO" class="count-badge">0</span></div><div id="PRONTO"></div></section></div>

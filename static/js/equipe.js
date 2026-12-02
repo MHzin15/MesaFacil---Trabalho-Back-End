@@ -9,7 +9,9 @@ window.StaffUI = (() => {
     const path = new URL(link.href).pathname;
     if (navigate && (location.pathname !== path || location.hash || location.search)) history.pushState(null, '', path);
     document.body.dataset.staffView = view;
-    document.querySelectorAll('[data-staff-screen]').forEach(panel => { panel.hidden = panel.dataset.staffScreen !== view; });
+    document.querySelectorAll('[data-staff-screen], [data-staff-tools]').forEach(panel => {
+      panel.hidden = (panel.dataset.staffScreen ?? panel.dataset.staffTools) !== view;
+    });
     links.forEach(item => {
       if (item === link) item.setAttribute('aria-current', 'page');
       else item.removeAttribute('aria-current');

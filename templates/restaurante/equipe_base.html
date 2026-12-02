@@ -2,14 +2,24 @@
 {% block head %}<link rel="stylesheet" href="{% static 'css/equipe.css' %}">{% endblock %}
 {% block brand_url %}{% url 'painel' %}{% endblock %}
 {% block bodyattrs %}data-staff-area="{{ equipe_area }}" data-user="{{ user.pk }}" data-role="{{ user.perfil.role }}" data-staff-view="{{ equipe_tela }}"{% endblock %}
-{% block nav %}<span class="staff-area-label">Área da equipe</span>{% endblock %}
+{% block nav %}
+  {% if user.perfil.role == 'ADMIN' %}
+    {% if equipe_area == 'cozinha' %}
+      {% include 'restaurante/area_picker.html' with area_atual='cozinha' nome_area='Cozinha' %}
+    {% else %}
+      {% include 'restaurante/area_picker.html' with area_atual='garcom' nome_area='Garçom' %}
+    {% endif %}
+  {% else %}
+    <span class="staff-area-label">Área da equipe</span>
+  {% endif %}
+{% endblock %}
 {% block account_nav %}{% include 'restaurante/avisos.html' %}<span class="staff-account">{{ user.get_full_name|default:user.username }}</span><form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="nav-button" type="submit">Sair</button></form>{% endblock %}
 {% block scripts %}<script src="{% static 'js/equipe.js' %}" defer></script>{% block workspace_scripts %}{% endblock %}{% endblock %}
 {% block content %}
 <div class="staff-workspace">
   <aside class="staff-sidebar">
     <div class="staff-profile"><span class="staff-avatar" aria-hidden="true">{{ user.username|first|upper }}</span><div><strong>{{ user.perfil.get_role_display }}</strong><span>{{ user.get_full_name|default:user.username }}</span></div></div>
-    <p class="sidebar-caption">{% if equipe_area == 'garcom' %}ATENDIMENTO DO SALÃO{% else %}OPERAÇÃO DA COZINHA{% endif %}</p>
+    <p class="sidebar-caption">{% if equipe_area == 'garcom' %}ÁREA DO GARÇOM{% else %}OPERAÇÃO DA COZINHA{% endif %}</p>
     <nav class="staff-nav" aria-label="Área de trabalho">
       {% if equipe_area == 'garcom' %}
       <a href="{% url 'garcom' %}" data-staff-link="mesas" data-title="Mesas do salão" data-description="O cliente começa pelo QR. Acompanhe as mesas e confira cada conta." {% if equipe_tela == 'mesas' %}aria-current="page"{% endif %}><span>Mesas livres</span><span id="mesas-livres" class="staff-count" title="Mesas livres">—</span></a>
@@ -20,8 +30,7 @@
       <a href="{% url 'cozinha-disponibilidade' %}" data-staff-link="disponibilidade" data-title="Disponibilidade dos produtos" data-description="Mantenha o cardápio atualizado para quem está fazendo pedidos." {% if equipe_tela == 'disponibilidade' %}aria-current="page"{% endif %}><span>Disponibilidade</span></a>
       {% endif %}
     </nav>
-    {% if user.perfil.role == 'ADMIN' %}<div class="workspace-switch"><p class="sidebar-caption">ESPAÇOS DO ADMINISTRADOR</p><a href="{% url 'garcom' %}" {% if equipe_area == 'garcom' %}aria-current="page"{% endif %}>Salão</a><a href="{% url 'cozinha' %}" {% if equipe_area == 'cozinha' %}aria-current="page"{% endif %}>Cozinha</a><a href="{% url 'admin:index' %}">Administração</a></div>{% endif %}
-    <p class="workspace-help">Seu acesso é definido pelo perfil da equipe.</p>
+    {% block sidebar_tools %}{% endblock %}
   </aside>
   <div class="staff-main">
     <header class="staff-heading"><div><p class="eyebrow">{% if equipe_area == 'garcom' %}SALÃO{% else %}COZINHA{% endif %}</p><h1 id="workspace-title" tabindex="-1">{{ equipe_titulo }}</h1><p id="workspace-description" class="muted">{{ equipe_descricao }}</p></div>{% block workspace_tools %}{% endblock %}<div class="workspace-sync"><span class="live-dot"></span><span id="last-sync">Atualizando…</span><button id="refresh" type="button" class="sync-button" aria-label="Atualizar agora">Atualizar</button></div></header>

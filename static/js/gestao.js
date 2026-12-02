@@ -1,16 +1,4 @@
 'use strict';
-const areaPicker = document.querySelector('.g-area-picker');
-if (areaPicker) {
-  document.addEventListener('pointerdown', event => {
-    if (areaPicker.open && !areaPicker.contains(event.target)) areaPicker.open = false;
-  });
-  areaPicker.addEventListener('keydown', event => {
-    if (event.key !== 'Escape' || !areaPicker.open) return;
-    areaPicker.open = false;
-    areaPicker.querySelector('summary').focus();
-  });
-}
-
 // Uma foto removida do armazenamento não deve quebrar o cartão de gestão.
 document.addEventListener('error', event => {
   const img = event.target;

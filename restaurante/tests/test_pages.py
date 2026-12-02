@@ -90,7 +90,22 @@ class PaginasTestCase(TestCase):
                 self.assertEqual(response.status_code, 200)
                 self.assertContains(response, f'data-staff-view="{screen}"')
                 self.assertEqual(response['Cache-Control'], 'no-store')
+                self.assertNotContains(response, 'data-area-picker')
+
+    def test_admin_can_switch_between_areas_from_each_header(self):
+        admin = User.objects.create_user('gestor-areas')
+        Perfil.objects.create(user=admin, role='ADMIN')
+        self.client.force_login(admin)
+        areas = {'/admin/': 'Gestão', '/garcom/': 'Garçom', '/cozinha/': 'Cozinha'}
+        for path, label in areas.items():
+            with self.subTest(path=path):
+                response = self.client.get(path)
+                self.assertContains(response, 'data-area-picker', count=1)
+                self.assertContains(response, f'Atual: {label}')
                 self.assertNotContains(response, 'ESPAÇOS DO ADMINISTRADOR')
+                for url, name in areas.items():
+                    if url != path:
+                        self.assertContains(response, f'<a href="{url}">{name}</a>', html=True)
 
     def test_staff_login_destinations_are_unchanged(self):
         admin = User.objects.create_user('gestor')

@@ -128,6 +128,17 @@ window.MF = (() => {
     event.target.querySelectorAll?.('[data-dialog-feedback]').forEach(node => { node.hidden = true; });
     if (event.target.returnFocus?.isConnected) event.target.returnFocus.focus({preventScroll:true});
   }, true);
+  const areaPicker = document.querySelector('[data-area-picker]');
+  if (areaPicker) {
+    document.addEventListener('pointerdown', event => {
+      if (areaPicker.open && !areaPicker.contains(event.target)) areaPicker.open = false;
+    });
+    areaPicker.addEventListener('keydown', event => {
+      if (event.key !== 'Escape' || !areaPicker.open) return;
+      areaPicker.open = false;
+      areaPicker.querySelector('summary').focus();
+    });
+  }
   const connection = () => { document.querySelector('#connection').hidden = navigator.onLine || Boolean(document.querySelector('#network-state')); if (!navigator.onLine) network('offline'); };
   window.addEventListener('online', connection);
   window.addEventListener('offline', connection);

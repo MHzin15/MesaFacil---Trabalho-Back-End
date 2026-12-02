@@ -1,0 +1,8 @@
+<details class="area-picker" data-area-picker>
+  <summary class="nav-button" aria-label="Trocar área de trabalho. Atual: {{ nome_area }}">{{ nome_area }}</summary>
+  <div class="area-options">
+    {% if area_atual != 'gestao' %}<a href="{% url 'gestao:inicio' %}">Gestão</a>{% endif %}
+    {% if area_atual != 'cozinha' %}<a href="{% url 'cozinha' %}">Cozinha</a>{% endif %}
+    {% if area_atual != 'garcom' %}<a href="{% url 'garcom' %}">Garçom</a>{% endif %}
+  </div>
+</details>

@@ -16,10 +16,13 @@ body[data-page=garcom] .site-footer,body[data-page=cozinha] .site-footer{display
 .staff-nav a[aria-current=page]{background:var(--accent);color:white;font-weight:700}
 .staff-count{display:grid;place-items:center;min-width:23px;height:23px;padding:0 5px;border-radius:6px;font-size:.7rem;background:#eee9e1;color:var(--accent)}
 [aria-current=page] .staff-count{background:#ffffff30;color:white}
-.workspace-switch{border-top:1px solid var(--line);margin-top:24px;padding-top:20px;display:grid;gap:6px}
-.workspace-switch a{font-size:.8rem;padding:8px 12px;border-radius:6px}
-.workspace-switch [aria-current=page]{background:#f1ede5;font-weight:700}
-.workspace-help{font-size:.68rem;color:var(--muted);padding:20px 8px 0;margin:0}
+.staff-sidebar-tools{display:grid;gap:8px;margin-top:18px;padding-top:16px;border-top:1px solid var(--line);font-size:.85rem}
+.staff-sidebar-tools label{font-weight:700}
+.staff-sidebar-tools :is(input,button){min-height:44px}
+.staff-sidebar-tools .staff-filters{margin:0;gap:5px}
+.staff-sidebar-tools .staff-filters button{padding:7px 9px}
+.kitchen-threshold{display:flex;align-items:center;gap:8px}
+.kitchen-threshold input{width:76px;padding:6px 8px}
 .staff-main{min-width:0}
 .staff-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:24px;margin-bottom:30px;padding:6px 0 0}
 .staff-heading h1{font-size:clamp(2rem,3vw,2.8rem);margin-bottom:12px}
@@ -88,10 +91,7 @@ body[data-page=garcom] .site-footer,body[data-page=cozinha] .site-footer{display
   .staff-avatar{width:28px;height:28px;font-size:.8rem}
   .staff-nav{display:flex;gap:8px}
   .staff-nav a{flex:1}
-  .staff-sidebar>.sidebar-caption,.workspace-help{display:none}
-  .workspace-switch{display:flex;align-items:center;flex-wrap:wrap;margin-top:12px;padding-top:10px;gap:5px}
-  .workspace-switch .sidebar-caption{display:none}
-  .workspace-switch a{padding:7px 12px}
+  .staff-sidebar>.sidebar-caption{display:none}
   .staff-heading{margin-bottom:24px}
   .staff-main .kanban{gap:12px}
 }
@@ -139,10 +139,6 @@ body[data-staff-view=disponibilidade] .kitchen-main-search{display:none}
 .kitchen-stages button{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:10px 14px;min-height:44px;color:var(--ink);font-size:.9rem}
 .kitchen-stages [aria-pressed=true]{background:var(--ink);color:white}
 .kitchen-stages span{padding-left:6px;font-weight:700}
-.kitchen-preferences{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;min-height:44px;font-size:.85rem}
-.kitchen-preferences label{font-weight:700}
-.kitchen-preferences input{width:76px;min-height:44px;padding:6px 8px}
-.kitchen-preferences small{font-size:.75rem}
 .staff-main .kanban{align-items:start;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
 .staff-main .kanban.single-stage{grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr))}
 .staff-main .kanban.single-stage .kanban-column>div:not(.column-heading){display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:16px;align-items:start}
@@ -174,9 +170,7 @@ body[data-staff-view=disponibilidade] .kitchen-main-search{display:none}
 .bill-resume p{margin-top:8px}
 @media(max-width:900px){
   body[data-page=garcom] .page-shell,body[data-page=cozinha] .page-shell{padding:16px 16px 40px}
-  .staff-sidebar .staff-profile,.staff-sidebar>.sidebar-caption,.staff-sidebar .workspace-help{display:none}
-  .staff-sidebar .workspace-switch{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 0;padding:8px 0 0}
-  .staff-sidebar .workspace-switch .sidebar-caption{display:none}
+  .staff-sidebar .staff-profile,.staff-sidebar>.sidebar-caption{display:none}
   .staff-heading{margin-bottom:16px;gap:10px}
   .staff-heading h1{font-size:1.8rem}
   body[data-page=cozinha] .staff-heading{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px}
@@ -189,7 +183,6 @@ body[data-staff-view=disponibilidade] .kitchen-main-search{display:none}
   .kitchen-controls{gap:10px}
   .kitchen-stages{display:grid;width:100%;grid-template-columns:repeat(2,minmax(0,1fr))}
   .kitchen-stages button{padding:10px;font-size:.85rem}
-  .kitchen-preferences{width:100%;max-width:none}
   .staff-main .kanban{grid-template-columns:minmax(0,1fr)}
   .staff-main #mapa-mesas{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
   #mapa-mesas .table-card{padding:14px}
@@ -202,7 +195,10 @@ body[data-staff-view=disponibilidade] .kitchen-main-search{display:none}
 @media(max-width:360px){.staff-main #mapa-mesas{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:600px){
   body[data-page=garcom] .page-shell,body[data-page=cozinha] .page-shell{padding-bottom:calc(110px + env(safe-area-inset-bottom))}
-  .staff-sidebar:not(:has(.workspace-switch)){display:contents}
+  .staff-sidebar{display:contents}
+  .staff-sidebar-tools{margin:0;padding:12px;background:var(--surface);border:1px solid var(--line);border-radius:10px}
+  .staff-sidebar-tools.kitchen-preferences{grid-template-columns:minmax(0,1fr) auto;align-items:center}
+  .kitchen-preferences small{grid-column:1/-1}
 }
 
 .transfer-request{padding:12px;margin:12px 0;border:1px solid #ccb98e;background:#f6edda;border-radius:8px}.transfer-request p{font-size:.85rem;margin-bottom:8px}.transfer-request strong{letter-spacing:.1em}.transfer-request .btn{min-height:44px;width:100%}

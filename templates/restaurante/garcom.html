@@ -2,10 +2,21 @@
 {% block title %}{{ equipe_titulo }} · Garçom · MesaFácil{% endblock %}
 {% block page %}garcom{% endblock %}
 {% block workspace_scripts %}<script src="{% static 'js/garcom.js' %}" defer></script>{% endblock %}
+{% block sidebar_tools %}
+<div class="staff-sidebar-tools" data-staff-tools="mesas" {% if equipe_tela != 'mesas' %}hidden{% endif %}>
+  <label for="buscar-mesa">Buscar mesa</label>
+  <input id="buscar-mesa" class="form-control" type="search" placeholder="Número da mesa" autocomplete="off">
+  <div class="staff-filters" role="group" aria-label="Situação das mesas">
+    <button type="button" data-table-filter="" aria-pressed="true">Todas</button>
+    <button type="button" data-table-filter="livre" aria-pressed="false">Livres</button>
+    <button type="button" data-table-filter="ocupada" aria-pressed="false">Ocupadas</button>
+    <button type="button" data-table-filter="aguardando_conta" aria-pressed="false">Aguardando conta</button>
+  </div>
+</div>
+{% endblock %}
 {% block workspace_content %}
 <section id="mesas" data-staff-screen="mesas" {% if equipe_tela != 'mesas' %}hidden{% endif %}>
-  <div class="staff-toolbar"><div><h2>Mapa de mesas</h2><p id="mesas-summary" class="muted small mb-0">Consultando o salão…</p></div><div class="staff-search"><label for="buscar-mesa" class="visually-hidden">Buscar mesa por número</label><input id="buscar-mesa" class="form-control" type="search" placeholder="Buscar mesa pelo número" autocomplete="off"></div></div>
-  <div class="staff-filters" role="group" aria-label="Situação das mesas"><button type="button" data-table-filter="" aria-pressed="true">Todas</button><button type="button" data-table-filter="livre" aria-pressed="false">Livres</button><button type="button" data-table-filter="ocupada" aria-pressed="false">Ocupadas</button><button type="button" data-table-filter="aguardando_conta" aria-pressed="false">Aguardando conta</button></div>
+  <div class="staff-toolbar"><div><h2>Mapa de mesas</h2><p id="mesas-summary" class="muted small mb-0">Consultando mesas…</p></div></div>
   <div id="mapa-mesas" class="table-grid" aria-live="polite"><p>Carregando mesas…</p></div>
 </section>
 <section id="sec-entregas" data-staff-screen="entregas" {% if equipe_tela != 'entregas' %}hidden{% endif %}>
