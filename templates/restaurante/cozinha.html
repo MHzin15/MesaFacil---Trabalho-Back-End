@@ -7,10 +7,9 @@
 <div class="staff-sidebar-tools kitchen-preferences" data-staff-tools="fila" {% if equipe_tela != 'fila' %}hidden{% endif %}>
   <label for="kitchen-attention">Destacar a partir de</label>
   <div class="kitchen-threshold">
-    <input id="kitchen-attention" class="form-control" type="number" min="0" max="240" step="1" required value="0" aria-describedby="kitchen-attention-unit kitchen-attention-help">
+    <input id="kitchen-attention" class="form-control" type="number" min="0" max="240" step="1" required value="0" aria-describedby="kitchen-attention-unit">
     <span id="kitchen-attention-unit">min</span>
   </div>
-  <small id="kitchen-attention-help" class="muted">0 desativa. Salvo neste aparelho.</small>
   <span class="visually-hidden" id="kitchen-attention-status" role="status"></span>
 </div>
 {% endblock %}

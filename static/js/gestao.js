@@ -32,9 +32,14 @@ document.querySelectorAll('.g-form').forEach(form => {
   });
   const role = form.querySelector('[name=role]');
   if (role) {
-    const summary = document.createElement('p'); summary.className = 'role-summary'; summary.id = 'role-summary';
+    const summary = document.createElement('div'); summary.className = 'g-help'; summary.id = 'role-summary';
+    summary.setAttribute('aria-live', 'polite');
     role.after(summary); role.setAttribute('aria-describedby', `${role.getAttribute('aria-describedby') || ''} role-summary`.trim());
-    const roles = {GARCOM:'Pode consultar mesas e comandas, entregar pedidos e registrar recebimentos. Não cria pedidos pelo cliente.',COZINHA:'Pode iniciar preparos, marcar pedidos prontos e pausar produtos. Não administra acessos nem registra pagamentos.',ADMIN:'Gerencia equipe, mesas, cardápio, relatórios e a operação do restaurante.'};
+    const roles = {
+      GARCOM:'Consulta mesas e comandas, confirma entregas e registra recebimentos.',
+      COZINHA:'Organiza o preparo, marca os pedidos prontos e controla a disponibilidade dos produtos.',
+      ADMIN:'Gerencia a equipe, o cardápio e os relatórios e tem acesso ao garçom e à cozinha.',
+    };
     const update = () => { summary.textContent = roles[role.value] || 'Escolha uma função.'; };
     role.addEventListener('change', update); update();
   }

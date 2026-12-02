@@ -136,8 +136,9 @@ def funcionario_editar(request, pk=None):
         except IntegrityError:
             form.add_error(None, 'Este usuário já está cadastrado. Escolha outro nome para entrar.')
     return page(request, 'formulario', 'equipe', 'Editar funcionário' if pk else 'Cadastrar funcionário',
-                'O acesso é definido pela função no restaurante.', form=form, voltar=retorno(request, 'equipe'),
-                dica='Para trocar uma senha esquecida, use “Redefinir senha” na lista da equipe.')
+                'Atualize os dados e a função da pessoa.' if pk else 'Crie o acesso de uma pessoa da equipe.',
+                form=form, voltar=retorno(request, 'equipe'),
+                dica='Para trocar a senha, use “Redefinir senha” na lista da equipe.' if pk else '')
 
 
 @equipe('ADMIN')
@@ -158,7 +159,7 @@ def senha(request, pk):
     return page(request, 'formulario', 'equipe', f'Redefinir senha de {user.get_full_name() or user.username}',
                 f'Usuário: {user.username}. A nova senha substitui a anterior.', form=form,
                 voltar=retorno(request, 'equipe'), botao='Redefinir senha',
-                dica='Informe a nova senha diretamente à pessoa. O sistema não envia senhas por e-mail nem as registra no histórico.')
+                dica='Informe a nova senha diretamente à pessoa.')
 
 
 @equipe('ADMIN')

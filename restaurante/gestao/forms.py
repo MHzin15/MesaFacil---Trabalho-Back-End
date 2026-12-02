@@ -7,9 +7,7 @@ from restaurante.models import Adicional, Categoria, Mesa, Perfil, Produto, Pedi
 from restaurante.opcoes import validar_grupos_opcoes
 from .widgets import EscolhasWidget, FotoProdutoWidget
 
-PAPEIS = [('GARCOM', 'Garçom — mesas, entregas e contas'),
-          ('COZINHA', 'Cozinha — preparo e disponibilidade'),
-          ('ADMIN', 'Gestor — equipe, cardápio e administração')]
+PAPEIS = [('GARCOM', 'Garçom'), ('COZINHA', 'Cozinha'), ('ADMIN', 'Gestor')]
 
 
 class EstiloForm:
@@ -27,19 +25,19 @@ class EstiloForm:
 
 
 class FuncionarioForm(EstiloForm, forms.ModelForm):
-    role = forms.ChoiceField(label='Função no restaurante', choices=PAPEIS,
-                             help_text='A função define quais telas essa pessoa pode acessar.')
+    role = forms.ChoiceField(label='Função no restaurante', choices=PAPEIS)
     senha = forms.CharField(label='Senha inicial', required=False, strip=False,
+                            help_text='Use pelo menos 8 caracteres e evite nomes, sequências e senhas comuns.',
                             widget=forms.PasswordInput(attrs={'autocomplete': 'new-password'}))
-    confirmar_senha = forms.CharField(label='Repita a senha inicial', required=False, strip=False,
+    confirmar_senha = forms.CharField(label='Confirme a senha inicial', required=False, strip=False,
                                       widget=forms.PasswordInput(attrs={'autocomplete': 'new-password'}))
 
     class Meta:
         model = get_user_model()
         fields = ['first_name', 'last_name', 'username', 'email', 'role', 'is_active']
-        labels = {'first_name': 'Nome', 'last_name': 'Sobrenome', 'username': 'Usuário para entrar',
+        labels = {'first_name': 'Nome', 'last_name': 'Sobrenome', 'username': 'Usuário de acesso',
                   'email': 'E-mail', 'is_active': 'Acesso liberado'}
-        help_texts = {'username': 'Use um nome simples, sem espaços. Exemplo: ana.salao.',
+        help_texts = {'username': 'Sem espaços, como ana.silva.',
                       'is_active': 'Desmarque para suspender o acesso sem apagar o histórico.'}
 
     def __init__(self, *args, actor, **kwargs):
@@ -52,7 +50,6 @@ class FuncionarioForm(EstiloForm, forms.ModelForm):
             self.initial['role'] = getattr(getattr(self.instance, 'perfil', None), 'role', 'GARCOM')
         else:
             self.fields['senha'].required = self.fields['confirmar_senha'].required = True
-            self.fields['senha'].help_text = 'Use pelo menos 8 caracteres e evite nomes, sequências e senhas comuns.'
 
     def clean(self):
         data = super().clean()
