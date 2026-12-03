@@ -58,9 +58,15 @@
   async function refresh() {
     try {
       const [mesa, categories] = await Promise.all([api(base + '?equipe=1'), api('/api/cardapio/')]);
-      byId('session-label').textContent = mesa.sessao_ativa ? 'Sessão aberta' : 'Sem sessão aberta';
+      const escolhendo = !mesa.sessao_ativa && mesa.status === 'ocupada';
+      const semPedido = escolhendo ? 'O responsável está escolhendo os produtos.'
+        : 'O primeiro pedido do cliente abre o atendimento automaticamente.';
+      byId('session-label').textContent = mesa.sessao_ativa
+        ? (mesa.status === 'aguardando_conta' ? 'Aguardando conta' : 'Em atendimento')
+        : (escolhendo ? 'Ocupada' : 'Livre');
       byId('session-warning').hidden = mesa.sessao_ativa;
-      byId('session-message').textContent = 'O primeiro pedido do cliente abre o atendimento automaticamente.';
+      byId('session-warning').querySelector('strong').textContent = escolhendo ? 'Responsável escolhendo os produtos' : 'Mesa livre';
+      byId('session-message').textContent = escolhendo ? 'O primeiro pedido vai abrir a comanda desta mesa.' : semPedido;
       const menuSignature = JSON.stringify(categories);
       if (lastMenu !== menuSignature) {
         products = categories.flatMap(c => c.produtos);
@@ -72,13 +78,13 @@
       if (ordersSignature !== lastOrders) { byId('lista-pedidos').innerHTML = MF.renderOrders(orders, {mostrarComanda:true}); lastOrders = ordersSignature; }
       byId('nav-orders-count').textContent = orders.length;
       byId('nav-orders-count').hidden = !orders.length;
-      const billSignature = JSON.stringify(bill);
+      const billSignature = JSON.stringify([bill, escolhendo]);
       if (billSignature !== lastBill) {
         byId('conta-total').textContent = money(bill?.valor_total || 0);
-        byId('conta-quantidade').textContent = bill ? `${bill.pedidos.length} pedido${bill.pedidos.length === 1 ? '' : 's'} nas comandas abertas` : 'Nenhuma sessão aberta.';
+        byId('conta-quantidade').textContent = bill ? `${bill.pedidos.length} pedido${bill.pedidos.length === 1 ? '' : 's'} nas comandas abertas` : 'Nenhum pedido nesta mesa.';
         byId('resumo-conta').innerHTML = bill?.pedidos.length ? bill.pedidos.map(p => `<div class="bill-order"><div class="bill-row"><div><strong>Comanda #${p.sessao} · Pedido #${p.id}</strong><p class="small muted mb-0">${statusNames[p.status]}${p.status === 'CANCELADO' ? ' · sem cobrança' : ''}</p></div><strong>${money(p.status === 'CANCELADO' ? 0 : p.valor_total)}</strong></div>${MF.itemList(p)}</div>`).join('') : '<p class="empty-state">Nenhum pedido nesta sessão.</p>';
         byId('gerenciar-conta').hidden = !bill?.conta_solicitada;
-        byId('conta-status').textContent = !bill ? 'Nenhum atendimento aberto nesta mesa.' : bill.conta_solicitada ? 'Fechamento solicitado. Confira e finalize no painel de contas.' : 'Esta mesa ainda não solicitou o fechamento da conta.';
+        byId('conta-status').textContent = !bill ? semPedido : bill.conta_solicitada ? 'Fechamento solicitado. Confira e finalize no painel de contas.' : 'Esta mesa ainda não solicitou o fechamento da conta.';
         lastBill = billSignature;
       }
       byId('client-error').hidden = true;
