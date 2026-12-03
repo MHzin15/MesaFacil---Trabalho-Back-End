@@ -16,7 +16,20 @@
 </nav>
 <section class="page-heading client-heading"><div><p class="eyebrow">{% if modo_garcom %}ACOMPANHAMENTO DA MESA{% else %}SUA MESA, NO SEU TEMPO{% endif %}</p><h1 id="client-title" tabindex="-1">{{ cliente_titulo }}</h1><p id="client-description" class="muted">{{ cliente_descricao }}</p></div><div class="table-tools"><div class="table-tag">MESA <strong>{{ mesa.numero|stringformat:'02d' }}</strong><span id="session-label" >Consultando comanda…</span></div>{% if user.is_authenticated and user.perfil.role == 'ADMIN' %}<a id="baixar-qr" class="btn btn-outline-primary" href="{% url 'qr-download' mesa.pk %}">Baixar QR Code</a>{% endif %}</div></section>
 {% if not modo_garcom %}<p id="responsavel-nota" class="responsavel-nota"><strong>Você é o responsável pelos pedidos desta mesa.</strong> Adicione aqui os pedidos de todo o grupo.</p>{% endif %}
-<div id="session-warning" class="alert alert-warning" hidden><strong>Mesa sem sessão aberta</strong><p id="session-message" class="mb-0"></p>{% if user.perfil.role == 'ADMIN' or user.perfil.role == 'GARCOM' %}<a href="{% url 'garcom' %}" class="text-link">Ver comandas no salão →</a>{% endif %}</div>
+<div id="session-warning" class="session-notice" hidden>
+  <div class="session-notice-content">
+    <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+      <circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2" stroke-linecap="round"/>
+    </svg>
+    <div>
+      <strong>Mesa sem sessão aberta</strong>
+      <p id="session-message"></p>
+    </div>
+  </div>
+  {% if user.perfil.role == 'ADMIN' or user.perfil.role == 'GARCOM' %}
+    <a href="{% url 'garcom' %}">Ver comandas no salão <span aria-hidden="true">→</span></a>
+  {% endif %}
+</div>
 {% if not modo_garcom %}<section id="novo-atendimento" class="surface" hidden><h2>Atendimento encerrado</h2><p class="muted">Obrigado pela visita! Para uma nova visita, comece outro atendimento.</p><button id="iniciar-atendimento" class="btn btn-primary" type="button">Iniciar novo atendimento</button></section>{% endif %}
 {% if not modo_garcom %}<p id="fechamento-aviso" class="alert alert-warning" role="status" hidden>Conta em fechamento. Para pedir mais, solicite à equipe a retomada do atendimento.</p>{% endif %}
 <div id="client-error" class="alert alert-danger" role="alert" hidden><span id="client-error-message"></span> <button type="button" id="tentar-novamente" class="btn btn-outline-primary">Tentar novamente</button></div>
