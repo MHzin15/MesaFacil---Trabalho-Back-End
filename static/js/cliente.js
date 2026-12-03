@@ -38,7 +38,7 @@
     });
     byId('client-title').textContent = views[view].title;
     byId('client-description').textContent = views[view].description;
-    document.title = `${views[view].title} · Mesa ${document.querySelector('.table-tag strong').textContent} · MesaFácil`;
+    document.title = `${views[view].title} · Mesa ${document.querySelector('.table-tag strong').textContent} · ${document.body.dataset.casa}`;
     byId('cart-shortcut').hidden = !cart.length || view !== 'cardapio';
     if (focus) {
       document.querySelectorAll('dialog[open]').forEach(dialog => dialog.close());

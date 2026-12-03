@@ -22,6 +22,8 @@ from rest_framework.exceptions import APIException
 from restaurante import services
 from restaurante.models import Adicional, Categoria, Conta, Mesa, Pedido, Perfil, SessaoMesa
 from restaurante.pages import equipe
+from restaurante.models import IdentidadeRestaurante
+from restaurante.qr import qr_embutido
 from restaurante.serializers import ProdutoSerializer
 from restaurante.models import Checkout, Produto
 from restaurante.tempos import tempos_pedido, resumo_tempos
@@ -170,6 +172,15 @@ def mesas(request):
         qs = qs.filter(numero=int(q)) if q.isdecimal() and len(q) < 10 else qs.none()
     return page(request, 'mesas', 'mesas', 'Mesas e atendimento',
                 'Cadastre mesas, acompanhe a ocupação e baixe os QR Codes para o salão.', q=q, **paginate(request, qs))
+
+
+@equipe('ADMIN')
+def cartoes_mesa(request):
+    mesas_ativas = Mesa.objects.filter(ativa=True).only('numero', 'token_uuid')
+    cartoes = [(mesa, qr_embutido(mesa)) for mesa in mesas_ativas]
+    return page(request, 'cartoes_mesa', 'mesas', 'Cartões de mesa',
+                'Escolha as mesas que vão para a folha A4.',
+                casa=IdentidadeRestaurante.atual(), cartoes=cartoes)
 
 
 CADASTROS = {

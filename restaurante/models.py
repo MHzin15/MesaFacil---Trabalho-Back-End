@@ -1,5 +1,6 @@
 from decimal import Decimal
-from django.core.validators import MinValueValidator
+import re
+from django.core.validators import MinValueValidator, RegexValidator
 from django.core.exceptions import ValidationError
 from django.db import models
 from django.utils import timezone
@@ -7,6 +8,47 @@ from django.conf import settings
 from .validators import validar_tamanho_foto
 from .opcoes import validar_grupos_opcoes, versao_opcoes
 import uuid
+
+
+class IdentidadeRestaurante(models.Model):
+    """Identidade visual da única casa atendida por esta instalação."""
+
+    id = models.PositiveSmallIntegerField(primary_key=True, default=1, editable=False)
+    nome = models.CharField(max_length=80, default='MesaFácil', verbose_name='Nome do restaurante')
+    cor = models.CharField(max_length=7, default='#ae452c', verbose_name='Cor da casa', validators=[
+        RegexValidator(r'\A#[0-9a-fA-F]{6}\Z', 'Informe uma cor no formato #RRGGBB.'),
+    ])
+    logo_png = models.BinaryField(null=True, editable=False)
+    logo_versao = models.CharField(max_length=64, blank=True, editable=False)
+
+    class Meta:
+        constraints = [models.CheckConstraint(condition=models.Q(pk=1), name='identidade_restaurante_unica')]
+
+    @classmethod
+    def atual(cls):
+        return cls.objects.defer('logo_png').filter(pk=1).first() or cls()
+
+    @property
+    def logo_url(self):
+        from django.urls import reverse
+        if self.logo_versao:
+            return f"{reverse('logo-restaurante')}?v={self.logo_versao}"
+        return ''
+
+    @property
+    def cor_segura(self):
+        return self.cor if re.fullmatch(r'#[0-9a-fA-F]{6}', self.cor) else '#ae452c'
+
+    @property
+    def cor_texto(self):
+        cor = self.cor_segura
+        canais = [int(cor[i:i + 2], 16) / 255 for i in (1, 3, 5)]
+        linear = [c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4 for c in canais]
+        luminosidade = sum(c * peso for c, peso in zip(linear, (0.2126, 0.7152, 0.0722)))
+        return '#000000' if luminosidade > 0.179 else '#ffffff'
+
+    def __str__(self):
+        return self.nome
 
 
 class LoginRateBucket(models.Model):

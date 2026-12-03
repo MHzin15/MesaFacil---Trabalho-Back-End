@@ -10,7 +10,8 @@ from django.views.static import serve
 from django.views.decorators.csrf import ensure_csrf_cookie
 from PIL import Image, UnidentifiedImageError
 
-from .models import Mesa
+from .catalogo import cardapio_publico
+from .models import IdentidadeRestaurante, Mesa
 from .security import vincular_mesa, usuario_garcom, equipe_mesa
 
 
@@ -61,12 +62,17 @@ def cliente(request, uuid, tela='cardapio'):
     if request.GET.get('bloqueado') != '1':
         vincular_mesa(request, mesa)
     mesa.refresh_from_db()
+    casa = IdentidadeRestaurante.atual()
     from .security import acesso_mesa, chave_comanda, comanda_cliente
     from .atendimento import ocupada, revogado
     if not modo_garcom and not acesso_mesa(request, mesa):
         antiga = comanda_cliente(request, mesa)
+        categorias = [categoria for categoria in cardapio_publico() if categoria['produtos']]
+        capa = next((produto['foto'] for categoria in categorias for produto in categoria['produtos']
+                     if produto['disponivel'] and produto['foto']), None)
         response = render(request, 'restaurante/mesa_ocupada.html', {
-            'mesa': mesa, 'ocupada': ocupada(mesa),
+            'mesa': mesa, 'ocupada': ocupada(mesa), 'casa': casa,
+            'categorias': categorias, 'capa': capa,
             'encerrado': bool((antiga and not antiga.ativa) or revogado(mesa, chave_comanda(request, mesa))),
         })
         response['Cache-Control'] = 'no-store'
@@ -88,6 +94,7 @@ def cliente(request, uuid, tela='cardapio'):
     response = render(request, 'restaurante/cliente.html', {
         'mesa': mesa, 'cliente_tela': tela,
         'modo_garcom': modo_garcom,
+        'casa': casa,
         'cliente_titulo': titulo, 'cliente_descricao': descricao,
     })
     response['Cache-Control'] = 'no-store'

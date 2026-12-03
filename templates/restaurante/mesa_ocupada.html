@@ -1,7 +1,74 @@
 {% extends 'base.html' %}{% load static %}
-{% block title %}Mesa {{ mesa.numero }} · MesaFácil{% endblock %}
-{% block head %}<link rel="stylesheet" href="{% static 'css/cliente.css' %}">{% endblock %}
-{% block bodyattrs %}data-mesa="{{ mesa.token_uuid }}"{% endblock %}
+{% block title %}Cardápio · Mesa {{ mesa.numero }} · {{ casa.nome }}{% endblock %}
+{% block page %}consulta-cardapio{% endblock %}
+{% block head %}<link rel="stylesheet" href="{% static 'css/marca-casa.css' %}">{% endblock %}
+{% block bodyattrs %}data-mesa="{{ mesa.token_uuid }}" style="--casa-cor:{{ casa.cor_segura }};--casa-texto:{{ casa.cor_texto }}"{% endblock %}
 {% block scripts %}<script src="{% static 'js/mesa-bloqueada.js' %}" defer></script>{% endblock %}
-{% block nav %}<span class="client-context">Mesa {{ mesa.numero|stringformat:'02d' }}</span>{% endblock %}
-{% block content %}<section class="surface blocked-table" aria-labelledby="bloqueio-titulo"><span class="blocked-symbol" aria-hidden="true">▣</span><p class="eyebrow">MESA {{ mesa.numero|stringformat:'02d' }}</p><h1 id="bloqueio-titulo">{% if ocupada %}Esta mesa já está em atendimento{% elif encerrado %}Este acesso foi encerrado{% else %}Seu tempo de reserva terminou{% endif %}</h1><p id="bloqueio-descricao" class="muted">{% if ocupada %}Uma pessoa do grupo já é responsável pelos pedidos. Peça para ela adicionar o que você deseja no celular dela.{% elif encerrado %}O atendimento foi finalizado ou o responsável foi trocado. Para uma nova visita, comece outro atendimento.{% else %}Sem pedidos enviados, a mesa é liberada após 5 minutos sem atividade.{% endif %}</p><p class="blocked-note">Os pedidos e a conta ficam disponíveis somente no aparelho do responsável.</p><button id="retomar-mesa" class="btn btn-primary" {% if ocupada %}hidden{% endif %}>Começar atendimento nesta mesa</button><div id="troca-area" {% if not ocupada %}hidden{% endif %}><hr><h2>O responsável precisa trocar de celular?</h2><p class="small muted">Solicite a troca neste aparelho e mostre o código à equipe. A equipe precisa autorizar; o celular anterior perderá o acesso.</p><button id="solicitar-troca" class="btn btn-outline-primary">Solicitar troca de responsável</button><p id="troca-feedback" role="status" hidden></p><strong id="troca-codigo" class="transfer-code" hidden></strong></div><p id="bloqueio-erro" class="dialog-feedback error mt-3" role="alert" hidden></p></section>{% endblock %}
+{% block brand %}{% include 'restaurante/marca_casa.html' %}{% endblock %}
+{% block nav %}<span class="guest-table">Mesa {{ mesa.numero|stringformat:'02d' }}</span>{% endblock %}
+{% block account_nav %}{% endblock %}
+{% block content %}
+<section class="guest-menu surface" aria-labelledby="cardapio-titulo">
+  {% if capa %}
+    <div class="guest-cover"><img src="{{ capa }}" alt=""><span>Cardápio da casa</span></div>
+  {% endif %}
+  <div class="guest-menu-inner">
+    <h1 id="cardapio-titulo">Escolha seu prato</h1>
+    <p id="bloqueio-descricao" class="muted" role="status">
+      {% if ocupada %}O responsável da mesa envia os pedidos.{% elif encerrado %}O atendimento anterior foi encerrado. Você pode continuar consultando o cardápio.{% else %}A mesa está livre para um novo atendimento.{% endif %}
+    </p>
+    <button id="retomar-mesa" class="btn guest-primary" type="button" {% if ocupada %}hidden{% endif %}>Começar atendimento nesta mesa</button>
+    <p id="bloqueio-erro" class="alert alert-danger mt-3" role="alert" hidden></p>
+    {% if categorias %}
+      <div id="filtros-consulta" hidden>
+        <label class="form-label" for="buscar-prato">Buscar prato</label>
+        <input class="form-control" id="buscar-prato" type="search" placeholder="Nome ou ingrediente" autocomplete="off">
+        <div class="guest-categories" role="group" aria-label="Categorias">
+          <button type="button" data-categoria="" aria-pressed="true">Todos</button>
+          {% for categoria in categorias %}<button type="button" data-categoria="{{ categoria.id }}" aria-pressed="false">{{ categoria.nome }}</button>{% endfor %}
+        </div>
+      </div>
+      <div id="pratos-consulta" class="guest-dishes">
+      {% for categoria in categorias %}
+        {% for prato in categoria.produtos %}
+          <details class="guest-dish" data-prato="{{ prato.nome }} {{ prato.descricao }}" data-grupo="{{ categoria.id }}">
+            <summary>
+              {% if prato.foto %}<img src="{{ prato.foto }}" alt="" width="80" height="80" loading="lazy">{% endif %}
+              <span><strong>{{ prato.nome }}</strong>{% if prato.descricao %}<small>{{ prato.descricao }}</small>{% endif %}<b>R$ {{ prato.preco|floatformat:2 }}</b>{% if not prato.disponivel %}<small>Indisponível</small>{% endif %}</span>
+              <span class="guest-chevron" aria-hidden="true">›</span>
+            </summary>
+            <div class="guest-dish-options">
+              {% for grupo in prato.grupos_opcoes %}
+                <p><b>{{ grupo.nome }}</b>{% if grupo.obrigatorio %} · escolha obrigatória{% endif %}</p>
+                <ul>{% for opcao in grupo.opcoes %}<li>{{ opcao.nome }}</li>{% endfor %}</ul>
+              {% endfor %}
+              {% if prato.adicionais %}
+                <p><b>Adicionais</b></p>
+                <ul>{% for adicional in prato.adicionais %}<li>{{ adicional.nome }} · R$ {{ adicional.preco|floatformat:2 }}</li>{% endfor %}</ul>
+              {% endif %}
+              {% if not prato.grupos_opcoes and not prato.adicionais %}<p>Este prato é servido como descrito acima.</p>{% endif %}
+            </div>
+          </details>
+        {% endfor %}
+      {% endfor %}
+      </div>
+      <p id="consulta-vazia" class="muted" role="status" hidden>Nenhum prato encontrado. Tente outro nome ou categoria.</p>
+    {% else %}
+      <p class="muted">O restaurante ainda não publicou pratos no cardápio.</p>
+    {% endif %}
+    <details id="troca-area" class="guest-transfer" {% if not ocupada %}hidden{% endif %}>
+      <summary>Trocar o responsável</summary>
+      <p class="muted small">Solicite a troca e mostre o código à equipe para autorizar este aparelho.</p>
+      <button id="solicitar-troca" class="btn btn-outline-primary" type="button">Solicitar código de troca</button>
+      <p id="troca-feedback" role="status" hidden></p>
+      <strong id="troca-codigo" class="guest-code" hidden></strong>
+    </details>
+  </div>
+</section>
+{% if categorias %}
+<dialog id="detalhes-consulta" class="app-dialog" aria-labelledby="nome-prato-consulta">
+  <div class="guest-dialog-actions"><button class="icon-button" type="button" data-close="detalhes-consulta" aria-label="Fechar detalhes" autofocus>×</button></div>
+  <div id="conteudo-detalhes-consulta" class="guest-dialog-dish"></div>
+</dialog>
+{% endif %}
+{% endblock %}

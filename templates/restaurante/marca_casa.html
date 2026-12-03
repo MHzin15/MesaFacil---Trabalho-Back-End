@@ -1,0 +1,8 @@
+<span class="house-identity" style="--casa-cor:{{ casa.cor_segura }};--casa-texto:{{ casa.cor_texto }}">
+  {% if casa.logo_url %}
+    <img class="house-logo" src="{{ casa.logo_url }}" alt="" width="40" height="40">
+  {% else %}
+    <span class="house-monogram" aria-hidden="true">{{ casa.nome|first|upper }}</span>
+  {% endif %}
+  <strong>{{ casa.nome }}</strong>
+</span>

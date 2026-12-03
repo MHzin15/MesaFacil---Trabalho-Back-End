@@ -7,6 +7,7 @@ from .api_schema import (
 from django.conf import settings
 from django.urls import reverse
 from django.db.models.deletion import ProtectedError
+from .catalogo import cardapio_publico
 from . import services, mercadopago
 from .security import vincular_mesa, validar_mesa, equipe_mesa, chave_comanda, comanda_cliente, comandas_acessiveis, guardar_comanda, visao_equipe, destino_comanda
 from .serializers import FiltroDatasSerializer
@@ -89,11 +90,7 @@ def cardapio(request):
     RF05 — Retorna o cardápio completo organizado por categorias,
     com produtos e adicionais.
     """
-    categorias = Categoria.objects.prefetch_related(
-        'produtos__adicionais',
-    ).all()
-    serializer = CategoriaComProdutosSerializer(categorias, many=True)
-    return Response(serializer.data)
+    return Response(cardapio_publico())
 
 
 # ============================================================

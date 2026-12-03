@@ -49,7 +49,9 @@ class PrivateTabsTests(TestCase):
         self.assertIsNone(b['sessao_id'])
         self.assertEqual(SessaoMesa.objects.count(), 0)
         blocked = self.b.get(f'/mesa/{self.mesa.token_uuid}/')
-        self.assertContains(blocked, 'Esta mesa já está em atendimento')
+        self.assertContains(blocked, 'O responsável da mesa envia os pedidos.')
+        self.assertContains(blocked, self.produto.nome)
+        self.assertContains(blocked, 'R$ 10,00')
         self.assertNotContains(blocked, 'id="cart-items"')
         self.assertEqual(self.post(self.b, self.base + 'novo-atendimento/').status_code, 403)
         order = self.pedir(self.a)
@@ -59,6 +61,38 @@ class PrivateTabsTests(TestCase):
         self.assertEqual(self.post(self.b, '/api/pedidos/criar/', {'mesa_uuid': str(self.mesa.token_uuid),
             'atendimento_id': a['atendimento_id'], 'sessao_id': order.data['sessao'],
             'itens': [{'produto_id': self.produto.pk, 'quantidade': 1}]}).status_code, 403)
+
+    def test_guest_can_read_menu_without_renewing_reservation_or_seeing_private_order(self):
+        self.mesa.refresh_from_db()
+        responsavel, expira = self.mesa.responsavel_uuid, self.mesa.reserva_ate
+        self.assertIsNotNone(expira)
+        menu = self.b.get('/api/cardapio/')
+        self.assertEqual(menu.status_code, 200)
+        produto = menu.data[0]['produtos'][0]
+        self.assertEqual(produto['nome'], self.produto.nome)
+        self.assertEqual(produto['preco'], '10.00')
+        self.mesa.refresh_from_db()
+        self.assertEqual((self.mesa.responsavel_uuid, self.mesa.reserva_ate), (responsavel, expira))
+        self.assertFalse(self.mesa.sessoes.exists())
+
+        pedido = self.pedir(self.a, observacao='Observação exclusiva da comanda')
+        self.assertEqual(pedido.status_code, 201)
+        menu = self.b.get('/api/cardapio/')
+        self.assertEqual(menu.status_code, 200)
+        self.assertNotIn(pedido.data['observacao'], str(menu.data))
+        self.assertNotIn(str(responsavel), str(menu.data))
+        for caminho in ('', 'pedidos/', 'conta/'):
+            with self.subTest(tela=caminho or 'cardapio'):
+                html = self.b.get(f'/mesa/{self.mesa.token_uuid}/{caminho}')
+                self.assertContains(html, self.produto.nome)
+                self.assertNotContains(html, pedido.data['observacao'])
+                self.assertNotContains(html, str(responsavel))
+                self.assertNotContains(html, 'data-client-link="conta"')
+        self.assertFalse(TrocaResponsavel.objects.filter(mesa=self.mesa).exists())
+        for caminho in ('pedidos/', 'conta/'):
+            with self.subTest(caminho=caminho):
+                self.assertEqual(self.b.get(self.base + caminho).status_code, 403)
+                self.assertEqual(self.a.get(self.base + caminho).status_code, 200)
 
     def test_polling_does_not_renew_idle_reservation_but_real_activity_does(self):
         self.mesa.refresh_from_db(); before = self.mesa.reserva_ate

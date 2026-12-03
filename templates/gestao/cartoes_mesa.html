@@ -1,0 +1,34 @@
+{% extends 'gestao/base.html' %}{% load static %}
+{% block head %}{{ block.super }}<link rel="stylesheet" href="{% static 'css/marca-casa.css' %}">{% endblock %}
+{% block scripts %}{{ block.super }}<script src="{% static 'js/cartoes-mesa.js' %}" defer></script>{% endblock %}
+{% block actions %}<a class="btn btn-outline-primary" href="{% url 'gestao:mesas' %}">Voltar às mesas</a>{% endblock %}
+{% block gcontent %}
+{% if cartoes %}
+  <section class="surface card-print-controls" aria-label="Selecionar mesas para impressão">
+    <fieldset>
+      <legend>Mesas da folha</legend>
+      <div class="card-print-choices">
+        {% for mesa, qr in cartoes %}
+          <label><input type="checkbox" data-cartao="cartao-{{ mesa.pk }}" checked> Mesa {{ mesa.numero|stringformat:'02d' }}</label>
+        {% endfor %}
+      </div>
+    </fieldset>
+    <button id="imprimir-cartoes" class="btn btn-primary" type="button">Imprimir folha</button>
+    <p id="cartoes-vazios" role="status" hidden>Selecione pelo menos uma mesa para imprimir.</p>
+  </section>
+  <div id="folha-cartoes" class="card-print-sheet" style="--casa-cor:{{ casa.cor_segura }}">
+    {% for mesa, qr in cartoes %}
+      <article id="cartao-{{ mesa.pk }}" class="card-print">
+        {% include 'restaurante/marca_casa.html' %}
+        <div class="card-print-core">
+          <div>Mesa<strong>{{ mesa.numero|stringformat:'02d' }}</strong></div>
+          <img class="card-print-qr" src="{{ qr }}" alt="QR Code da mesa {{ mesa.numero }}" width="120" height="120">
+        </div>
+        <p>Aponte a câmera para ver o cardápio.</p>
+      </article>
+    {% endfor %}
+  </div>
+{% else %}
+  <div class="surface g-empty"><h2>Nenhuma mesa ativa</h2><a class="btn btn-primary" href="{% url 'gestao:cadastro-novo' 'mesas' %}">Cadastrar mesa</a></div>
+{% endif %}
+{% endblock %}

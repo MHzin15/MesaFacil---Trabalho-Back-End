@@ -68,7 +68,7 @@ window.MF = (() => {
     const data = await response.json().catch(() => ({}));
     if (response.status >= 500) network('stale');
     if (!response.ok) {
-      if (response.status === 403 && document.body.dataset.page !== 'cliente') {
+      if (response.status === 403 && !['cliente', 'consulta-cardapio'].includes(document.body.dataset.page)) {
         throw new Error('Acesso negado ou sessão expirada. Entre novamente na área da equipe.');
       }
       const error = new Error(message(data) || 'Não foi possível concluir a ação.');

@@ -1,14 +1,17 @@
 from django.urls import path
-from . import views
+from . import views, identidade
 
 app_name = 'gestao'
 urlpatterns = [
+    path('identidade/', identidade.identidade, name='identidade'),
+    path('identidade/editar/', identidade.editar, name='identidade-editar'),
     path('', views.inicio, name='inicio'),
     path('equipe/', views.funcionarios, name='equipe'),
     path('equipe/novo/', views.funcionario_editar, name='funcionario-novo'),
     path('equipe/<int:pk>/', views.funcionario_editar, name='funcionario'),
     path('equipe/<int:pk>/senha/', views.senha, name='senha'),
     path('mesas/', views.mesas, name='mesas'),
+    path('mesas/cartoes/', views.cartoes_mesa, name='cartoes-mesa'),
     path('mesas/<int:pk>/abrir/', views.abrir_mesa, name='abrir-mesa'),
     path('cardapio/', views.cardapio, name='cardapio'),
     path('cardapio/<int:pk>/preco/', views.preco, name='preco'),

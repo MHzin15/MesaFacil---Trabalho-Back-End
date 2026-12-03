@@ -1,0 +1,227 @@
+.house-brand,
+.house-identity {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  color: var(--ink);
+  text-decoration: none;
+}
+.house-identity strong {
+  font: 700 1.25rem/1.15 Georgia, serif;
+  overflow-wrap: anywhere;
+}
+.house-logo,
+.house-monogram {
+  width: 40px;
+  height: 40px;
+  flex: 0 0 40px;
+  border-radius: 50%;
+}
+.house-logo { object-fit: contain; }
+.house-monogram {
+  display: grid;
+  place-items: center;
+  background: var(--casa-cor);
+  color: var(--casa-texto);
+  font: 700 1.1rem Georgia, serif;
+}
+.house-editor { max-width: 590px; }
+.house-editor input[type=color] { width: 62px; height: 44px; padding: 4px; }
+.house-logo-preview {
+  display: block;
+  object-fit: contain;
+  margin-top: 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+
+[data-page=cliente] :is(#cardapio .add-button, .category-tabs button.active) {
+  background: var(--casa-cor);
+  border-color: var(--casa-cor);
+  color: var(--casa-texto);
+}
+
+[data-page=consulta-cardapio] .topbar {
+  min-height: 68px;
+  height: auto;
+  gap: 14px;
+  padding: 10px max(16px, calc((100% - 1000px) / 2));
+  background: var(--surface);
+}
+.guest-table {
+  display: block;
+  white-space: nowrap;
+  border: 1px solid var(--line);
+  padding: 7px 11px;
+  border-radius: 24px;
+  font-weight: 700;
+}
+[data-page=consulta-cardapio] .page-shell { max-width: 1050px; padding: 18px 16px 36px; }
+.guest-menu { padding: 0; overflow: hidden; }
+.guest-cover {
+  display: grid;
+  align-items: end;
+  min-height: 150px;
+  height: clamp(150px, 24vw, 224px);
+  position: relative;
+  isolation: isolate;
+  padding: 17px clamp(18px, 4vw, 42px);
+  background: #283729;
+  color: white;
+}
+.guest-cover::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(transparent 20%, #192019bf);
+  z-index: -1;
+}
+.guest-cover img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 55%;
+  z-index: -2;
+}
+.guest-cover span { font: 400 clamp(1.7rem, 4vw, 2.3rem)/1.1 Georgia, serif; }
+.guest-menu-inner { padding: 21px clamp(16px, 4vw, 42px); }
+.guest-menu h1 { margin: 0 0 6px; font-size: clamp(2rem, 4.5vw, 2.8rem); }
+.guest-menu .guest-primary {
+  margin-bottom: 16px;
+  background: var(--casa-cor);
+  border-color: var(--casa-cor);
+  color: var(--casa-texto);
+}
+.guest-categories {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 11px 0 5px;
+}
+.guest-categories button {
+  min-height: 44px;
+  padding: 8px 13px;
+  border: 1px solid var(--line);
+  border-radius: 24px;
+  background: white;
+  font-size: .88rem;
+}
+.guest-categories button[aria-pressed=true] {
+  background: var(--casa-cor);
+  border-color: var(--casa-cor);
+  color: var(--casa-texto);
+}
+.guest-dishes {
+  display: grid;
+  align-items: start;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 26px;
+}
+.guest-dish { border-bottom: 1px solid var(--line); min-width: 0; }
+.guest-dish summary {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 74px;
+  padding: 13px 0;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+.guest-dish summary::-webkit-details-marker { display: none; }
+.guest-dish summary img {
+  width: 76px;
+  height: 76px;
+  flex: 0 0 76px;
+  object-fit: cover;
+  border-radius: 7px;
+}
+.guest-dish summary strong,
+.guest-dish summary small,
+.guest-dish summary b,
+.guest-dialog-dish strong,
+.guest-dialog-dish small,
+.guest-dialog-dish b { display: block; }
+.guest-dish summary strong,
+.guest-dialog-dish strong { font: 700 1.1rem/1.25 Georgia, serif; }
+.guest-dish summary small,
+.guest-dialog-dish small { color: var(--muted); margin: 3px 0; }
+.guest-chevron { margin-left: auto; font-size: 1.4rem; }
+.guest-dish-options { margin: 10px 0; font-size: .9rem; }
+.guest-dish-options p { margin-bottom: 3px; }
+.guest-dish-options ul { padding-left: 20px; }
+.guest-transfer { margin-top: 22px; border-top: 1px solid var(--line); }
+.guest-transfer summary { padding: 13px 0; cursor: pointer; }
+.guest-transfer [role=status] { margin: 10px 0 4px; }
+.guest-code { font-size: 1.5rem; letter-spacing: .12em; }
+.guest-dialog-actions { display: flex; justify-content: end; margin-bottom: 8px; }
+.guest-dialog-dish > img {
+  display: block;
+  width: 100%;
+  height: min(180px, 28vh);
+  object-fit: cover;
+  border-radius: 7px;
+  margin-bottom: 14px;
+}
+.guest-dish summary:focus-visible,
+.guest-transfer summary:focus-visible { outline: 3px solid #c96835; outline-offset: 3px; }
+#consulta-vazia { margin-top: 16px; }
+
+.card-print-controls fieldset { min-width: 0; margin-bottom: 14px; }
+.card-print-controls legend { font-size: 1rem; font-weight: 700; }
+.card-print-choices { display: flex; flex-wrap: wrap; gap: 2px 20px; }
+.card-print-choices label { display: flex; align-items: center; gap: 7px; min-height: 44px; }
+#cartoes-vazios { margin: 8px 0 0; }
+.card-print-sheet {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 245px), 1fr));
+  align-items: start;
+  gap: 12px;
+  padding: 18px;
+  margin-top: 18px;
+  background: #eeeee7;
+  border-radius: 10px;
+}
+.card-print {
+  color: #192019;
+  background: white;
+  border: 1px dashed #aeb3a9;
+  border-top: 5px solid var(--casa-cor);
+  padding: 14px;
+  break-inside: avoid;
+}
+.card-print .house-identity strong { font-size: 1.1rem; }
+.card-print .house-monogram,
+.card-print .house-logo { width: 32px; height: 32px; flex-basis: 32px; }
+.card-print-core {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 9px 0;
+}
+.card-print-core strong { display: block; font: 400 clamp(2.5rem, 4vw, 4rem)/1 Georgia, serif; }
+.card-print-qr { display: block; width: 120px; max-width: 48%; height: auto; background: white; }
+.card-print p { margin: 0; font-size: .85rem; }
+@media (max-width: 720px) {
+  .guest-dishes { grid-template-columns: minmax(0, 1fr); }
+  [data-page=cliente] .house-identity strong { font-size: 1rem; }
+}
+@page { size: A4 portrait; margin: 12mm; }
+@media print {
+  body:has(.card-print-sheet) :is(.topbar, .site-footer, .skip-link, .connection-banner, .network-state, .feedback,
+    .g-sidebar, .g-heading, .card-print-controls) { display: none !important; }
+  body:has(.card-print-sheet) :is(.page-shell, .g-layout, .g-main) {
+    display: block;
+    width: 100%;
+    max-width: none;
+    padding: 0;
+    margin: 0;
+  }
+  .card-print-sheet { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4mm; margin: 0; padding: 0; background: white; }
+  .card-print { min-height: 61mm; padding: 5mm; print-color-adjust: exact; }
+  .card-print-core strong { font-size: 12mm; }
+  .card-print-qr { width: 32mm; }
+}

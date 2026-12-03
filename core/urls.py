@@ -8,6 +8,7 @@ from django.contrib.auth import views as auth_views
 from restaurante import pages, pwa
 from restaurante import comandas
 from restaurante import health, mercadopago
+from restaurante.gestao.identidade import logo
 from drf_spectacular.views import (
     SpectacularAPIView,
     SpectacularSwaggerView,
@@ -15,6 +16,7 @@ from drf_spectacular.views import (
 )
 
 urlpatterns = [
+    path('marca/logo.png', logo, name='logo-restaurante'),
     path('pagamentos/retorno/<uuid:ref>/', mercadopago.retorno, name='retorno-checkout'),
     path('health/live/', health.live, name='health-live'),
     path('health/ready/', health.ready, name='health-ready'),
