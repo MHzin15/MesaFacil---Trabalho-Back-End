@@ -96,7 +96,8 @@ def editar(request):
     else:
         form = IdentidadeForm(instance=casa)
     return page(request, 'identidade', 'identidade', 'Identidade da casa',
-                'Usada no cardápio e nos cartões das mesas.', form=form, casa=casa)
+                'Aparece no cabeçalho da Gestão, no cardápio e nos cartões das mesas.',
+                form=form, casa=casa)
 
 
 @require_safe

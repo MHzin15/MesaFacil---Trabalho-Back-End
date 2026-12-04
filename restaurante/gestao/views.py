@@ -32,6 +32,8 @@ from .forms import (AdicionalForm, CategoriaForm, FuncionarioForm, MesaForm, Ped
 
 
 def page(request, template, section, title, description='', **context):
+    if 'casa' not in context:
+        context['casa'] = IdentidadeRestaurante.atual()
     return render(request, f'gestao/{template}.html', dict(section=section, titulo=title,
                   descricao=description, **context))
 
@@ -180,7 +182,7 @@ def cartoes_mesa(request):
     cartoes = [(mesa, qr_embutido(mesa)) for mesa in mesas_ativas]
     return page(request, 'cartoes_mesa', 'mesas', 'Cartões de mesa',
                 'Escolha as mesas que vão para a folha A4.',
-                casa=IdentidadeRestaurante.atual(), cartoes=cartoes)
+                cartoes=cartoes)
 
 
 CADASTROS = {

@@ -30,6 +30,7 @@ class IdentidadeRestauranteTests(TestCase):
                          {'nome': 'MesaFácil', 'cor': '#ae452c', 'logo_url': ''})
         self.assertFalse(IdentidadeRestaurante.objects.exists())
         self.assertEqual(self.client.get(reverse('logo-restaurante')).status_code, 404)
+        self.assertContains(self.client.get(reverse('gestao:inicio')), 'class="brand-mark"')
 
     def test_apenas_administrador_pode_configurar(self):
         self.client.logout()
@@ -52,6 +53,12 @@ class IdentidadeRestauranteTests(TestCase):
         self.assertEqual(resultado.status_code, 200, resultado.content)
         self.assertEqual(resultado.json()['cor'], '#20504a')
         url = resultado.json()['logo_url']
+        for destino in ('gestao:inicio', 'gestao:mesas', 'gestao:identidade-editar'):
+            with self.subTest(destino=destino):
+                gestao = self.client.get(reverse(destino))
+                self.assertContains(gestao, 'class="house-brand" href="/admin/"')
+                self.assertContains(gestao, 'aria-label="Cantina da Praça · Visão geral da Gestão"')
+                self.assertContains(gestao, f'class="house-logo" src="{url}"')
         resposta = Client().get(url)
         self.assertEqual(resposta['Content-Type'], 'image/png')
         with Image.open(BytesIO(resposta.content)) as publica:
@@ -60,6 +67,9 @@ class IdentidadeRestauranteTests(TestCase):
         self.assertEqual(self.client.post(self.cadastro, self.dados).json()['logo_url'], url)
         self.assertEqual(self.client.post(self.cadastro, {**self.dados, 'remover_logo': 'on'}).json()['logo_url'], '')
         self.assertEqual(Client().get(url).status_code, 404)
+        gestao = self.client.get(reverse('gestao:inicio'))
+        self.assertNotContains(gestao, 'class="house-logo"')
+        self.assertContains(gestao, 'class="house-monogram"')
         self.assertEqual(LogEntry.objects.filter(content_type__model='identidaderestaurante').count(), 3)
 
     def test_validacao_de_campos_antes_de_salvar(self):
