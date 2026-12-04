@@ -36,6 +36,10 @@ class IdentidadeRestaurante(models.Model):
         return ''
 
     @property
+    def marca_personalizada(self):
+        return bool(self.logo_versao) or self.nome != 'MesaFácil'
+
+    @property
     def cor_segura(self):
         return self.cor if re.fullmatch(r'#[0-9a-fA-F]{6}', self.cor) else '#ae452c'
 

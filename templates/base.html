@@ -9,6 +9,7 @@
   <title>{% block title %}MesaFácil · Seu pedido, no seu tempo{% endblock %}</title>
   <link rel="stylesheet" href="{% static 'vendor/bootstrap.min.css' %}">
   <link rel="stylesheet" href="{% static 'css/style.css' %}">
+  <link rel="stylesheet" href="{% static 'css/identidade.css' %}">
   <link rel="manifest" href="{% url 'manifest' %}">
   <link rel="icon" href="{% static 'icons/icon-192.png' %}">
   <link rel="apple-touch-icon" href="{% static 'icons/icon-192.png' %}">
@@ -20,7 +21,15 @@
 <body data-page="{% block page %}inicio{% endblock %}" {% block bodyattrs %}{% endblock %}>
   <a class="skip-link" href="#conteudo">Pular para o conteúdo</a>
   <header class="topbar">
-    {% block brand %}<a class="brand" href="{% block brand_url %}/{% endblock %}" aria-label="MesaFácil, início"><span class="brand-mark" aria-hidden="true">m.</span>Mesa<span>Fácil</span></a>{% endblock %}
+    {% block brand %}
+      <a class="{% if casa.marca_personalizada %}house-brand{% else %}brand{% endif %}" href="{% block brand_url %}/{% endblock %}" aria-label="{% block brand_label %}{{ casa.nome|default:'MesaFácil' }}, início{% endblock %}">
+        {% if casa.marca_personalizada %}
+          {% include 'restaurante/marca_casa.html' %}
+        {% else %}
+          <span class="brand-mark" aria-hidden="true">m.</span>Mesa<span>Fácil</span>
+        {% endif %}
+      </a>
+    {% endblock %}
     <nav aria-label="Navegação principal" class="topnav">
       <button id="install-app" class="nav-button" type="button" hidden>Instalar app</button>
       {% block nav %}<a href="/">Início</a>{% endblock %}

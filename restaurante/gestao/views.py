@@ -22,7 +22,6 @@ from rest_framework.exceptions import APIException
 from restaurante import services
 from restaurante.models import Adicional, Categoria, Conta, Mesa, Pedido, Perfil, SessaoMesa
 from restaurante.pages import equipe
-from restaurante.models import IdentidadeRestaurante
 from restaurante.qr import qr_embutido
 from restaurante.serializers import ProdutoSerializer
 from restaurante.models import Checkout, Produto
@@ -32,8 +31,6 @@ from .forms import (AdicionalForm, CategoriaForm, FuncionarioForm, MesaForm, Ped
 
 
 def page(request, template, section, title, description='', **context):
-    if 'casa' not in context:
-        context['casa'] = IdentidadeRestaurante.atual()
     return render(request, f'gestao/{template}.html', dict(section=section, titulo=title,
                   descricao=description, **context))
 

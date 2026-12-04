@@ -59,6 +59,18 @@ class IdentidadeRestauranteTests(TestCase):
                 self.assertContains(gestao, 'class="house-brand" href="/admin/"')
                 self.assertContains(gestao, 'aria-label="Cantina da Praça · Visão geral da Gestão"')
                 self.assertContains(gestao, f'class="house-logo" src="{url}"')
+        for destino in ('inicio', 'login'):
+            with self.subTest(destino=destino):
+                pagina_publica = Client().get(reverse(destino))
+                self.assertContains(pagina_publica, 'class="house-brand" href="/"')
+                self.assertContains(pagina_publica, f'class="house-logo" src="{url}"')
+        equipe = Client()
+        for role, destino in (('GARCOM', 'garcom'), ('COZINHA', 'cozinha')):
+            with self.subTest(role=role):
+                equipe.force_login(self.pessoas[role])
+                painel = equipe.get(reverse(destino))
+                self.assertContains(painel, f'class="house-brand" href="{reverse("painel")}"')
+                self.assertContains(painel, f'class="house-logo" src="{url}"')
         resposta = Client().get(url)
         self.assertEqual(resposta['Content-Type'], 'image/png')
         with Image.open(BytesIO(resposta.content)) as publica:

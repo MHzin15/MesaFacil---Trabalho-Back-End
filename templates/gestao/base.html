@@ -2,15 +2,7 @@
 {% block title %}{{ titulo }} · Gestão MesaFácil{% endblock %}
 {% block page %}gestao{% endblock %}
 {% block brand_url %}{% url 'gestao:inicio' %}{% endblock %}
-{% block brand %}
-  {% if casa.logo_url or casa.nome != 'MesaFácil' %}
-    <a class="house-brand" href="{% url 'gestao:inicio' %}" aria-label="{{ casa.nome }} · Visão geral da Gestão">
-      {% include 'restaurante/marca_casa.html' %}
-    </a>
-  {% else %}
-    {{ block.super }}
-  {% endif %}
-{% endblock %}
+{% block brand_label %}{{ casa.nome }} · Visão geral da Gestão{% endblock %}
 {% block head %}<meta name="robots" content="noindex,nofollow"><link rel="stylesheet" href="{% static 'css/gestao.css' %}">{% endblock %}
 {% block scripts %}<script src="{% static 'js/gestao.js' %}" defer></script>{% endblock %}
 {% block nav %}

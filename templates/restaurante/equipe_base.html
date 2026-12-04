@@ -1,6 +1,7 @@
 {% extends 'base.html' %}{% load static %}
 {% block head %}<link rel="stylesheet" href="{% static 'css/equipe.css' %}">{% endblock %}
 {% block brand_url %}{% url 'painel' %}{% endblock %}
+{% block brand_label %}{{ casa.nome }} · Área da equipe{% endblock %}
 {% block bodyattrs %}data-staff-area="{{ equipe_area }}" data-user="{{ user.pk }}" data-role="{{ user.perfil.role }}" data-staff-view="{{ equipe_tela }}"{% endblock %}
 {% block nav %}
   {% if user.perfil.role == 'ADMIN' %}

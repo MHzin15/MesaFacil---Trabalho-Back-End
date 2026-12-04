@@ -77,7 +77,8 @@ body {font-family:var(--font-family-primary);font-size:14px;line-height:1.6}
 #branding {flex:1}
 #site-name {margin:0}
 .admin-brand {display:flex;gap:10px;align-items:center;font-size:21px;font-weight:700;letter-spacing:-.04em;white-space:nowrap}
-.admin-brand>span {background:#ae452c;color:#fff;padding:4px 9px;border-radius:9px;font:26px Georgia,serif}
+.admin-brand>.admin-brand-mark {background:#ae452c;color:#fff;padding:4px 9px;border-radius:9px;font:26px Georgia,serif}
+.admin-brand>.house-identity {white-space:normal;letter-spacing:normal}
 .admin-brand small {font-size:12px;font-weight:400;letter-spacing:0;border-left:1px solid var(--mf-line);padding-left:12px;margin-left:4px;color:var(--mf-muted)}
 #site-name a {color:var(--mf-ink)}
 #user-tools {font-size:12px;letter-spacing:0;text-transform:none;line-height:2}

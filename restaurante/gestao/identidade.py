@@ -91,12 +91,12 @@ def editar(request):
         form = IdentidadeForm(request.POST, request.FILES)
         if form.is_valid():
             salvar_identidade(request.user, form.cleaned_data)
-            messages.success(request, 'Identidade aplicada ao cardápio e aos cartões de mesa.')
+            messages.success(request, 'Identidade da casa atualizada.')
             return redirect('gestao:identidade-editar')
     else:
         form = IdentidadeForm(instance=casa)
     return page(request, 'identidade', 'identidade', 'Identidade da casa',
-                'Aparece no cabeçalho da Gestão, no cardápio e nos cartões das mesas.',
+                'Aparece nos cabeçalhos do MesaFácil e nos cartões das mesas.',
                 form=form, casa=casa)
 
 

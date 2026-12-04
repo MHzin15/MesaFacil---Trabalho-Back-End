@@ -1,0 +1,28 @@
+.house-brand,
+.house-identity {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  color: var(--ink, inherit);
+  text-decoration: none;
+}
+.house-identity strong {
+  font: 700 1.25rem/1.15 Georgia, serif;
+  overflow-wrap: anywhere;
+}
+.house-logo,
+.house-monogram {
+  width: 40px;
+  height: 40px;
+  flex: 0 0 40px;
+  border-radius: 50%;
+}
+.house-logo { object-fit: contain; }
+.house-monogram {
+  display: grid;
+  place-items: center;
+  background: var(--casa-cor);
+  color: var(--casa-texto);
+  font: 700 1.1rem Georgia, serif;
+}

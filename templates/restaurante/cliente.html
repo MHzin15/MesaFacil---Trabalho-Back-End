@@ -2,7 +2,8 @@
 {% block title %}{{ cliente_titulo }} · Mesa {{ mesa.numero }} · {{ casa.nome }}{% endblock %}
 {% block page %}cliente{% endblock %}
 {% block bodyattrs %}data-mesa="{{ mesa.token_uuid }}" data-casa="{{ casa.nome }}" data-client-view="{{ cliente_tela }}" style="--casa-cor:{{ casa.cor_segura }};--casa-texto:{{ casa.cor_texto }}"{% if modo_garcom %} data-modo-garcom="true"{% endif %}{% endblock %}
-{% block brand %}<a class="house-brand" href="{% url 'cliente' mesa.token_uuid %}">{% include 'restaurante/marca_casa.html' %}</a>{% endblock %}
+{% block brand_url %}{% url 'cliente' mesa.token_uuid %}{% endblock %}
+{% block brand_label %}{{ casa.nome }} · Cardápio da mesa{% endblock %}
 {% block head %}<link rel="stylesheet" href="{% static 'css/cliente.css' %}"><link rel="stylesheet" href="{% static 'css/marca-casa.css' %}">{% endblock %}
 {% block scripts %}<script src="{% static 'js/pedidos.js' %}" defer></script>{% if modo_garcom %}<script src="{% static 'js/mesa-garcom.js' %}" defer></script>{% else %}<script src="{% static 'js/cliente.js' %}" defer></script>{% endif %}{% endblock %}
 {% block nav %}<span class="client-context">Atendimento da mesa {{ mesa.numero|stringformat:'02d' }}</span>{% endblock %}
