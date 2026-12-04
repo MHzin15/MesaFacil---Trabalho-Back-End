@@ -2,6 +2,7 @@
 import logging
 import os
 import sys
+from datetime import timedelta
 from io import BytesIO
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
@@ -12,6 +13,8 @@ from django.conf import settings
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.db import DatabaseError
 from django.test import TestCase, override_settings
+from django.utils import timezone
+from django.contrib.admin.models import ADDITION, DELETION, LogEntry
 from PIL import Image
 from rest_framework.test import APIClient
 
@@ -105,6 +108,34 @@ class ManagementFixesTests(TestCase):
         self.assertTrue(SessaoMesa.objects.filter(pk=tab.pk).exists())
         empty = Mesa.objects.create(numero=2)
         self.assertEqual(self.client.delete(f'/api/mesas/{empty.pk}/').status_code, 204)
+
+    def test_manager_can_manage_tables_from_map_and_cannot_delete_a_new_reservation(self):
+        self.assertContains(self.client.get('/garcom/'), 'data-mesa-dialog="cadastrar-mesa"')
+        response = self.client.post('/api/mesas/', {'numero': 8}, format='json')
+        self.assertEqual(response.status_code, 201)
+        mesa = Mesa.objects.get(numero=8)
+        path = f'/api/mesas/{mesa.pk}/'
+        self.assertTrue(self.client.get('/api/garcom/mapa-mesas/').data[0]['pode_excluir'])
+        mesa.responsavel_uuid = uuid4()
+        mesa.reserva_ate = timezone.now() + timedelta(minutes=5)
+        mesa.save()
+        self.assertEqual(self.client.delete(path).status_code, 409)
+        self.assertFalse(self.client.get('/api/garcom/mapa-mesas/').data[0]['pode_excluir'])
+        mesa.reserva_ate = timezone.now() - timedelta(seconds=1)
+        mesa.save()
+        self.assertEqual(self.client.delete(path).status_code, 204)
+        events = LogEntry.objects.filter(user=self.manager, object_id=str(mesa.pk), content_type__model='mesa')
+        self.assertCountEqual(events.values_list('action_flag', flat=True), [ADDITION, DELETION])
+
+    def test_waiter_has_no_table_management_actions(self):
+        waiter = User.objects.create_user('atendente')
+        Perfil.objects.create(user=waiter, role='GARCOM')
+        mesa = Mesa.objects.create(numero=8)
+        self.client.force_login(waiter)
+        self.assertNotContains(self.client.get('/garcom/'), 'data-mesa-dialog')
+        self.assertFalse(self.client.get('/api/garcom/mapa-mesas/').data[0]['pode_excluir'])
+        self.assertEqual(self.client.post('/api/mesas/', {'numero': 9}, format='json').status_code, 403)
+        self.assertEqual(self.client.delete(f'/api/mesas/{mesa.pk}/').status_code, 403)
 
     def test_valid_oversized_photo_rejected_by_api_and_management(self):
         stream = BytesIO()

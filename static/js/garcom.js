@@ -10,6 +10,43 @@
   let tablesCache = [], tableFilter = '';
   let transferRequest = null;
 
+  for (const opener of document.querySelectorAll('[data-mesa-dialog]')) {
+    const dialog = byId(opener.dataset.mesaDialog);
+    const form = dialog.querySelector('form');
+    const submit = form.querySelector('[type=submit]');
+    const select = form.querySelector('select');
+    opener.addEventListener('click', () => {
+      form.reset();
+      if (select) {
+        const eligible = tablesCache.filter(table => table.pode_excluir);
+        select.replaceChildren(new Option(eligible.length ? 'Selecione a mesa' : 'Nenhuma mesa disponível para exclusão', ''));
+        for (const table of eligible) select.add(new Option(`Mesa ${table.numero}`, table.id));
+        submit.disabled = !eligible.length;
+      }
+      MF.openDialog(dialog);
+    });
+    form.addEventListener('submit', async event => {
+      event.preventDefault();
+      if (submit.disabled) return;
+      submit.disabled = opener.disabled = true;
+      try {
+        if (select) {
+          await api(`/api/mesas/${select.value}/`, {method:'DELETE'});
+        } else {
+          await api('/api/mesas/', {method:'POST', body:JSON.stringify({numero:form.elements.numero.valueAsNumber})});
+        }
+        opener.disabled = false;
+        dialog.close();
+        feedback(select ? 'Mesa excluída.' : 'Mesa cadastrada.');
+        await refresh();
+      } catch (error) {
+        feedback(error.message, true);
+      } finally {
+        submit.disabled = opener.disabled = false;
+      }
+    });
+  }
+
   function renderTables() {
     const expanded = new Set([...document.querySelectorAll('[data-table-details][open]')].map(d => d.dataset.tableDetails));
     const search = StaffUI.normalize(byId('buscar-mesa').value.trim()).replace(/^mesa\s*/, '').replace(/^0+(?=\d)/, '');
@@ -71,6 +108,10 @@
       const signature = JSON.stringify([tables, panel]);
       if (signature !== lastData) {
         lastData = signature;
+        if (!tablesCache.length) {
+          const removeTable = document.querySelector('[data-mesa-dialog="excluir-mesa"]');
+          if (removeTable) removeTable.disabled = false;
+        }
         tablesCache = tables;
         StaffUI.count('mesas-livres', tables.filter(t => t.status === 'livre').length);
         StaffUI.count('total-entregas', panel.pedidos_prontos.length);

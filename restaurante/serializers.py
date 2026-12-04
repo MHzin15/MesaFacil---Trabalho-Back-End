@@ -111,6 +111,16 @@ class MesaSerializer(serializers.ModelSerializer):
         return sessao.id if sessao else None
 
 
+class MesaMapaSerializer(MesaSerializer):
+    pode_excluir = serializers.SerializerMethodField()
+
+    def get_pode_excluir(self, obj) -> bool:
+        return getattr(obj, 'sem_historico', False) and obj.status_display == 'livre'
+
+    class Meta(MesaSerializer.Meta):
+        fields = [*MesaSerializer.Meta.fields, 'pode_excluir']
+
+
 class MesaClienteSerializer(serializers.ModelSerializer):
     """Serializer para o cliente — não expõe dados sensíveis."""
     status = serializers.ReadOnlyField(source='status_display')

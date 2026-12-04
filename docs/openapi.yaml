@@ -672,7 +672,7 @@ paths:
               schema:
                 type: array
                 items:
-                  $ref: '#/components/schemas/Mesa'
+                  $ref: '#/components/schemas/MesaMapa'
           description: ''
         '400':
           content:
@@ -2717,6 +2717,60 @@ components:
       - sessao_ativa
       - sessao_id
       - status
+    MesaMapa:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        numero:
+          type: integer
+          maximum: 2147483647
+          minimum: 1
+          title: Número da Mesa
+        token_uuid:
+          type: string
+          format: uuid
+          readOnly: true
+        ativa:
+          type: boolean
+          title: Mesa Ativa
+        qr_code:
+          type: string
+          readOnly: true
+        status:
+          type: string
+          description: Retorna o status visual da mesa.
+          readOnly: true
+        sessao_ativa_id:
+          type: integer
+          nullable: true
+          readOnly: true
+        comandas_abertas:
+          type: array
+          items:
+            type: object
+            additionalProperties: {}
+          readOnly: true
+        transferencias_pendentes:
+          type: array
+          items:
+            type: object
+            additionalProperties: {}
+          readOnly: true
+        pode_excluir:
+          type: boolean
+          readOnly: true
+      required:
+      - comandas_abertas
+      - id
+      - numero
+      - pode_excluir
+      - qr_code
+      - sessao_ativa_id
+      - status
+      - token_uuid
+      - transferencias_pendentes
     OrigemEnum:
       enum:
       - SIMULADO

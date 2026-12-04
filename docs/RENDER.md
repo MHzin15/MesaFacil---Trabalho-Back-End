@@ -29,6 +29,11 @@ O build coleta estáticos. O start aplica migrations para a frente, prepara o
 cadastro inicial e inicia Gunicorn. O deploy automático continua ligado à main;
 só faça push quando quiser publicar os commits correspondentes.
 
+Este ambiente serve à demonstração. Ao criar o primeiro administrador em uma
+base sem mesas e produtos, o start carrega o cardápio e as dez mesas de exemplo.
+Nos próximos reinícios, recupera as ilustrações demonstrativas e respeita as
+mesas que o gestor cadastrou ou excluiu.
+
 Se o serviço foi criado manualmente, use os mesmos comandos de build/start,
 health check `/health/ready/`, ambos os planos Free e o PostgreSQL atual.
 Não cadastre `PUBLIC_BASE_URL=localhost` no Render: o hostname HTTPS do serviço

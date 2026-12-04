@@ -7,14 +7,18 @@ from .api_schema import (
 from django.conf import settings
 from django.urls import reverse
 from django.db.models.deletion import ProtectedError
+from django.db.models import Exists, OuterRef
+from django.contrib.admin.models import ADDITION, DELETION, LogEntry
+from .atendimento import ocupada
 from .catalogo import cardapio_publico
+from .exceptions import Conflict
 from . import services, mercadopago
 from .security import vincular_mesa, validar_mesa, equipe_mesa, chave_comanda, comanda_cliente, comandas_acessiveis, guardar_comanda, visao_equipe, destino_comanda
 from .serializers import FiltroDatasSerializer
 from decimal import Decimal
 
 from django.shortcuts import get_object_or_404
-from django.db import transaction
+from django.db import IntegrityError, transaction
 
 from rest_framework import viewsets, status, serializers
 from rest_framework.decorators import api_view, action, permission_classes
@@ -26,7 +30,7 @@ from .models import (
 )
 from .serializers import (
     PerfilSerializer,
-    MesaSerializer, MesaClienteSerializer,
+    MesaSerializer, MesaClienteSerializer, MesaMapaSerializer,
     SessaoMesaSerializer,
     SessaoMesaResumoSerializer,
     CategoriaSerializer, CategoriaComProdutosSerializer,
@@ -102,11 +106,26 @@ class MesaViewSet(viewsets.ModelViewSet):
     queryset = Mesa.objects.com_sessao_ativa()
     serializer_class = MesaSerializer
 
-    def perform_destroy(self, instance):
+    @transaction.atomic
+    def perform_create(self, serializer):
         try:
-            instance.delete()
+            with transaction.atomic():
+                mesa = serializer.save()
+        except IntegrityError:
+            if Mesa.objects.filter(numero=serializer.validated_data['numero']).exists():
+                raise serializers.ValidationError({'numero': 'Já existe uma mesa com esse número.'}) from None
+            raise
+        LogEntry.objects.log_actions(self.request.user.pk, [mesa], ADDITION)
+
+    @transaction.atomic
+    def perform_destroy(self, instance):
+        mesa = get_object_or_404(Mesa.objects.select_for_update(), pk=instance.pk)
+        if ocupada(mesa):
+            raise Conflict('Mesa reservada ou em atendimento. Aguarde a liberação para excluí-la.')
+        try:
+            LogEntry.objects.log_actions(self.request.user.pk, [mesa], DELETION)
+            mesa.delete()
         except ProtectedError:
-            from .exceptions import Conflict
             raise Conflict('Esta mesa possui histórico. Desative-a após encerrar as comandas.') from None
 
     @transaction.atomic
@@ -353,13 +372,15 @@ def painel_garcom(request):
     })
 
 
-@extend_schema(request=None, responses={200: MesaSerializer(many=True), **ERROS})
+@extend_schema(request=None, responses={200: MesaMapaSerializer(many=True), **ERROS})
 @api_view(['GET'])
 @permission_classes([IsGarcomOuAdmin])
 def mapa_mesas(request):
     """RF04 — Situação de cada mesa (livre, ocupada, aguardando conta)."""
     mesas = Mesa.objects.filter(ativa=True).com_sessao_ativa()
-    return Response(MesaSerializer(mesas, many=True, context={'request': request}).data)
+    if request.user.perfil.role == 'ADMIN':
+        mesas = mesas.annotate(sem_historico=~Exists(SessaoMesa.objects.filter(mesa_id=OuterRef('pk'))))
+    return Response(MesaMapaSerializer(mesas, many=True, context={'request': request}).data)
 
 
 # ============================================================

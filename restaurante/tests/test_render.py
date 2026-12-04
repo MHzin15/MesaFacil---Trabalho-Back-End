@@ -73,6 +73,12 @@ class RenderBootstrapTests(TestCase):
         self.assertEqual(list(Mesa.objects.values_list('token_uuid', flat=True)), identifiers)
         self.assertEqual(get_user_model().objects.count(), 1)
 
+    def test_restart_preserves_empty_table_map_after_admin_deletes_all_tables(self):
+        self.prepare()
+        Mesa.objects.all().delete()
+        self.prepare()
+        self.assertFalse(Mesa.objects.exists())
+
     def test_missing_or_weak_initial_password_stops_without_creating_data(self):
         for password in ('', 'admin123'):
             with self.subTest(password=password), patch.dict(os.environ, {'DJANGO_SUPERUSER_PASSWORD': password}):
