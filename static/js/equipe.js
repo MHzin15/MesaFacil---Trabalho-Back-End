@@ -19,6 +19,7 @@ window.StaffUI = (() => {
     title.textContent = link.dataset.title;
     document.getElementById('workspace-description').textContent = link.dataset.description;
     document.title = `${link.dataset.title} · MesaFácil`;
+    document.dispatchEvent(new Event('staff:view'));
     if (focus) {
       document.querySelectorAll('dialog[open]').forEach(dialog => dialog.close());
       window.scrollTo(0, 0);
@@ -49,23 +50,14 @@ window.StaffUI = (() => {
     const id = location.hash.slice(1);
     if (!id || id === ultimaAncora) return;
     let alvo = document.getElementById(id);
-    const busca = document.getElementById('buscar-pedido');
-    if (!alvo && /^pedido-\d+$/.test(id) && busca?.value) {
-      busca.value = '';
-      busca.dispatchEvent(new Event('input'));
+    if (!alvo && /^pedido-\d+$/.test(id)) {
+      document.dispatchEvent(new CustomEvent('staff:pedido', {detail: Number(id.slice(7))}));
       alvo = document.getElementById(id);
     }
-    if (!alvo) return;
-    const coluna = alvo.closest('.kanban-column[hidden]');
-    if (coluna) {
-      const etapa = alvo.parentElement.id;
-      document.querySelector(`[data-kitchen-stage="${etapa}"]`)?.click();
-    }
-    const atual = document.getElementById(id);
-    if (atual && atual.getClientRects().length) {
-      atual.scrollIntoView({block:'center'});
-      atual.tabIndex = -1;
-      atual.focus({preventScroll:true});
+    if (alvo && alvo.getClientRects().length) {
+      alvo.scrollIntoView({block:'center'});
+      alvo.tabIndex = -1;
+      alvo.focus({preventScroll:true});
       ultimaAncora = id;
     }
   }

@@ -111,6 +111,7 @@ window.MF = (() => {
       const text = `${delayed ? 'Demorado · ' : ''}${n.dataset.ageLabel || ''}${elapsed(n.dataset.age)}`;
       if (n.textContent !== text) n.textContent = text;
       n.closest('.order-card')?.classList.toggle('order-attention', delayed);
+      n.closest('.turno-item')?.classList.toggle('turno-demora', delayed);
     });
   }
   setInterval(updateAges, 30000);

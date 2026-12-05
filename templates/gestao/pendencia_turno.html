@@ -1,0 +1,16 @@
+<article class="turno-item{% if destaque %} turno-destaque{% endif %}">
+  <div class="turno-item-top">
+    <strong class="turno-mesa">Mesa {{ item.mesa|stringformat:'02d' }}</strong>
+    {% if item.desde %}
+      <time class="turno-tempo" datetime="{{ item.desde|date:'c' }}" data-age="{{ item.desde|date:'c' }}">há {{ item.desde|timesince }}</time>
+    {% else %}
+      <span class="turno-tempo">Horário não registrado</span>
+    {% endif %}
+  </div>
+  <div class="turno-item-info">
+    <p class="turno-etapa">{{ item.etapa }}</p>
+    <p class="turno-referencia">{{ item.referencia }}</p>
+  </div>
+  <a class="btn {% if destaque %}btn-primary{% else %}btn-outline-primary{% endif %}" href="{{ item.url }}"
+     aria-label="{{ item.acao }} · Mesa {{ item.mesa }} · {{ item.referencia }}">{{ item.acao }}</a>
+</article>

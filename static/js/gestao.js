@@ -1,4 +1,5 @@
 'use strict';
+MF.updateAges();
 // Uma foto removida do armazenamento não deve quebrar o cartão de gestão.
 document.addEventListener('error', event => {
   const img = event.target;

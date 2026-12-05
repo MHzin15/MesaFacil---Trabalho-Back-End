@@ -15,7 +15,6 @@
 {% endblock %}
 {% block workspace_content %}
 <section data-staff-screen="fila" {% if equipe_tela != 'fila' %}hidden{% endif %}>
-  <p class="queue-caption muted small">Mais antigos primeiro · tempo na etapa atual</p>
   <div class="kitchen-controls">
     <div class="kitchen-stages" role="group" aria-label="Etapa do pedido">
       <button data-kitchen-stage="TODOS" type="button" aria-pressed="true">Todas</button>
@@ -24,7 +23,7 @@
       <button data-kitchen-stage="PRONTO" type="button" aria-pressed="false">Prontos <span id="stage-PRONTO">0</span></button>
     </div>
   </div>
-  <div class="kanban"><section class="kanban-column"><div class="column-heading"><h2><span class="status-dot received"></span>Recebidos</h2><span id="count-RECEBIDO" class="count-badge">0</span></div><div id="RECEBIDO"></div></section><section class="kanban-column"><div class="column-heading"><h2><span class="status-dot preparing"></span>Em preparação</h2><span id="count-EM_PREPARACAO" class="count-badge">0</span></div><div id="EM_PREPARACAO"></div></section><section class="kanban-column"><div class="column-heading"><h2><span class="status-dot ready"></span>Prontos</h2><span id="count-PRONTO" class="count-badge">0</span></div><div id="PRONTO"></div></section></div>
+  {% include 'restaurante/turno_fila.html' %}
 </section>
 <section data-staff-screen="disponibilidade" {% if equipe_tela != 'disponibilidade' %}hidden{% endif %}>
   <p class="muted">Pause o que acabou. A mudança vale apenas para novos pedidos.</p>
@@ -32,3 +31,4 @@
   <div id="disponibilidade" class="availability-grid" aria-live="polite"></div>
 </section>
 {% endblock %}
+{% block workspace_dialogs %}{% include 'restaurante/turno_pedido_dialog.html' %}{% endblock %}

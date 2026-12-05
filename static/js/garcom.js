@@ -1,6 +1,6 @@
 'use strict';
 (() => {
-  const {api, escape, feedback, poll, orderCard, money, statusNames} = MF;
+  const {api, escape, feedback, poll, money, statusNames} = MF;
   const byId = id => document.getElementById(id);
   const labels = {livre:'Livre', ocupada:'Ocupada', aguardando_conta:'Aguardando conta'};
   let busy = false, refreshing = false, selected = null, lastData = '';
@@ -8,7 +8,17 @@
   const billUrl = id => `/api/sessoes/${id}/conta/`;
   let reviewedBill = null, currentBill = null;
   let tablesCache = [], tableFilter = '';
+  let queue;
   let transferRequest = null;
+
+  const smallScreen = window.matchMedia('(max-width: 600px)');
+  const tableTools = byId('buscar-mesa').closest('.staff-sidebar-tools');
+  function placeTableTools() {
+    if (smallScreen.matches) byId('mapa-mesas').before(tableTools);
+    else document.querySelector('.staff-sidebar').append(tableTools);
+  }
+  smallScreen.addEventListener('change', placeTableTools);
+  placeTableTools();
 
   for (const opener of document.querySelectorAll('[data-mesa-dialog]')) {
     const dialog = byId(opener.dataset.mesaDialog);
@@ -56,16 +66,48 @@
     byId('mapa-mesas').innerHTML = visible.map(t => `<article id="mesa-${t.numero}" class="surface table-card table-${t.status}"><div class="section-title"><h3>Mesa ${String(t.numero).padStart(2,'0')}</h3><span class="status-label">${labels[t.status]}</span></div><p class="table-hint">${t.comandas_abertas.length ? (t.comandas_abertas.length === 1 ? (t.comandas_abertas[0].conta_solicitada ? 'Conta solicitada · confira o fechamento' : 'Atendimento em andamento') : `${t.comandas_abertas.length} contas da versão anterior`) : (t.status === 'livre' ? 'Livre · aguardando o próximo grupo' : 'Responsável escolhendo os produtos')}</p>${(t.transferencias_pendentes || []).map(r => `<div class="transfer-request"><p>Troca de responsável · <strong>${escape(r.codigo)}</strong></p><button class="btn btn-outline-primary" data-transferir="${r.id}" data-transfer-codigo="${escape(r.codigo)}" data-transfer-mesa="${t.numero}">Autorizar este aparelho</button></div>`).join('')}${t.comandas_abertas.length > 1 ? '<p class="small">Contas da versão anterior: finalize-as até restar um atendimento antes de transferir.</p>' : ''}${t.comandas_abertas.length ? `<details data-table-details="${t.id}" ${expanded.has(String(t.id)) ? 'open' : ''}><summary>${t.comandas_abertas.length === 1 ? 'Ver conta da mesa' : `Ver contas anteriores (${t.comandas_abertas.length})`}</summary><div class="table-actions">${t.comandas_abertas.map(c => `<button class="btn btn-outline-primary" data-bill="${c.id}">#${c.id} · ${c.conta_solicitada ? 'Conta solicitada' : 'Conferir'}</button>`).join('')}</div></details>` : ''}<a class="text-link table-menu-link" href="/mesa/${escape(t.token_uuid)}/" target="_blank" rel="noopener">Consultar cardápio ↗</a></article>`).join('') || '<div class="surface workspace-empty"><h3>Nenhuma mesa encontrada</h3><p>Tente outro número ou situação.</p><button type="button" class="btn btn-outline-primary" data-clear-tables>Limpar filtros</button></div>';
   }
 
-  function renderDeliveries(orders) {
-    for (const [status, id, countId, empty] of [
-      ['PRONTO','entregas-prontos','prontos-count','Nenhum pedido pronto para retirar.'],
-      ['A_CAMINHO','entregas-caminho','caminho-count','Nenhuma entrega em andamento.'],
-    ]) {
-      const visible = orders.filter(p => p.status === status);
-      StaffUI.count(countId, visible.length);
-      byId(id).innerHTML = visible.map(p => orderCard(p, status === 'A_CAMINHO' && p.operador_etapa && String(p.operador_etapa) !== document.body.dataset.user && document.body.dataset.role !== 'ADMIN' ? `<p>Entrega com ${escape(p.nome_operador)}</p>` : `<button class="btn btn-primary w-100" data-order="${p.id}" data-status="${status === 'PRONTO' ? 'A_CAMINHO' : 'ENTREGUE'}">${status === 'PRONTO' ? 'Levar à mesa' : 'Confirmar entrega'}</button>`)).join('') || `<p class="empty-state">${empty}</p>`;
-    }
+  function canDeliver(order) {
+    return !order.operador_etapa || String(order.operador_etapa) === document.body.dataset.user || document.body.dataset.role === 'ADMIN';
   }
+
+  function deliveryAction(order) {
+    if (order.status === 'PRONTO') return {label: 'Levar à mesa', status: 'A_CAMINHO'};
+    if (canDeliver(order)) return {label: 'Confirmar entrega', status: 'ENTREGUE'};
+    return {label: 'Ver pedido'};
+  }
+
+  function billTask(bill) {
+    const state = {CONFERIR: 'Pagamento em conferência', PENDENTE: 'Aguardando pagamento online'}[bill.estado_checkout]
+      || (bill.pedidos_pendentes ? 'Há pedidos pendentes' : '');
+    return {id: `comanda-${bill.id}`, table: bill.mesa_numero, stage: 'Fechamento solicitado',
+      detail: `Comanda #${bill.id} · ${money(bill.valor_total)}${state ? ` · ${state}` : ''}`,
+      since: bill.conta_solicitada_em, label: 'Conferir conta', button: `data-bill="${bill.id}"`};
+  }
+
+  function renderQueue() {
+    if (!queue) return;
+    const ready = queue.pedidos_prontos.filter(order => order.status === 'PRONTO');
+    const carrying = queue.pedidos_prontos.filter(order => order.status === 'A_CAMINHO');
+    const bills = queue.comandas_aguardando_conta;
+    StaffUI.count('prontos-count', ready.length);
+    StaffUI.count('caminho-count', carrying.length);
+    StaffUI.count('contas-count', bills.length);
+    const readyTasks = ready.map(order => Turno.orderTask(order, deliveryAction(order).label));
+    const deliveryTasks = carrying.map(order => Turno.orderTask(order, deliveryAction(order).label,
+      order.nome_operador ? `Pedido #${order.id} · Entrega com ${order.nome_operador}` : undefined));
+    const billTasks = bills.map(billTask);
+    const view = document.body.dataset.staffView;
+    const tasks = [...readyTasks, ...billTasks, ...deliveryTasks];
+    byId('turno-ver-mais').hidden = view !== 'mesas' || tasks.length <= 6;
+    if (view === 'entregas') Turno.render([...readyTasks, ...deliveryTasks], 'Nenhuma retirada ou entrega pendente.');
+    else if (view === 'contas') Turno.render(billTasks, 'Nenhum cliente pediu a conta.');
+    else Turno.render(tasks.slice(0, 6), 'Nenhuma retirada, entrega ou conta pendente.');
+  }
+
+  document.addEventListener('staff:view', () => {
+    if (!byId('conta-dialog').open) { ++selectionVersion; selected = null; }
+    renderQueue();
+  });
 
   function showBill(bill) {
     if (bill.sessao_id !== selected) return;
@@ -117,8 +159,9 @@
         StaffUI.count('total-entregas', panel.pedidos_prontos.length);
         StaffUI.count('total-contas', panel.comandas_aguardando_conta.length);
         renderTables();
-        renderDeliveries(panel.pedidos_prontos);
-        byId('contas-pendentes').innerHTML = panel.comandas_aguardando_conta.map(t => `<article id="comanda-${t.id}" class="surface table-card table-aguardando_conta"><h3>Mesa ${t.mesa_numero} · Comanda #${t.id}</h3><strong class="bill-queue-total">${money(t.valor_total)}</strong><p class="small muted" ${t.conta_solicitada_em ? `data-age="${escape(t.conta_solicitada_em)}" data-age-label="Fechamento solicitado "` : ''}>${t.conta_solicitada_em ? `Fechamento solicitado ${MF.elapsed(t.conta_solicitada_em)}` : 'Fechamento solicitado · horário não registrado'}</p><p class="bill-queue-state">${t.estado_checkout === 'CONFERIR' ? 'Pagamento online em conferência' : t.estado_checkout === 'PENDENTE' ? 'Aguardando pagamento online' : t.pedidos_pendentes ? `${t.pedidos_pendentes} pedido(s) ainda pendente(s)` : 'Pedidos concluídos · disponível para conferir'}</p><button class="btn btn-primary w-100" data-bill="${t.id}">Conferir comanda #${t.id}</button></article>`).join('') || '<div class="surface workspace-empty"><h3>Nenhuma conta solicitada</h3><p>As comandas que pedirem o fechamento aparecerão aqui.</p></div>';
+        queue = panel;
+        renderQueue();
+        Turno.syncOrder(panel.pedidos_prontos);
       }
       if (selected && byId('conta-dialog').open) {
         const id = selected, version = selectionVersion;
@@ -130,7 +173,7 @@
         else { selected = null; byId('conta-dialog').close(); feedback('Esta sessão já foi encerrada.'); }
       }
       StaffUI.synced();
-    } catch (error) { StaffUI.error(error.message); throw error; }
+    } catch (error) { Turno.endLoading(); StaffUI.error(error.message); throw error; }
     finally { refreshing = false; }
   }
 
@@ -165,14 +208,31 @@
       document.querySelectorAll('[data-table-filter]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.tableFilter === tableFilter)));
       renderTables(); return;
     }
-    const button = event.target.closest('[data-open], [data-order], [data-bill], #refresh');
+    const button = event.target.closest('[data-open], [data-order], [data-bill], [data-turno-pedido], #refresh');
     if (!button || busy) return;
     if (button.id === 'refresh') { refresh().catch(e => feedback(e.message, true)); return; }
     if (button.dataset.open) return action(() => api(`/api/mesas/${button.dataset.open}/abrir-sessao/`, {method:'POST'}), 'Sessão aberta. O cliente já pode pedir.');
-    if (button.dataset.order) return action(() => api(`/api/pedidos/${button.dataset.order}/status/`, {method:'PATCH', body:JSON.stringify({status:button.dataset.status})}), 'Entrega atualizada.');
+    if (button.dataset.turnoPedido) {
+      const order = queue?.pedidos_prontos.find(order => order.id === Number(button.dataset.turnoPedido));
+      if (!order) return;
+      const next = deliveryAction(order);
+      const controls = next.status
+        ? `<button type="button" class="btn btn-primary" data-order="${order.id}" data-status="${next.status}">${next.label}</button>`
+        : `<p class="muted mb-0">Entrega com ${escape(order.nome_operador || 'outro garçom')}.</p>`;
+      Turno.showOrder(order, controls, button);
+      return;
+    }
+    if (button.dataset.order) return action(async () => {
+      await api(`/api/pedidos/${button.dataset.order}/status/`, {method:'PATCH', body:JSON.stringify({status:button.dataset.status})});
+      byId('pedido-turno-dialog').close();
+    }, button.dataset.status === 'A_CAMINHO' ? 'Pedido a caminho da mesa.' : 'Entrega confirmada.');
+    await openBill(Number(button.dataset.bill), button);
+  });
+
+  async function openBill(id, opener) {
+    selected = id;
+    const version = ++selectionVersion;
     try {
-      selected = Number(button.dataset.bill);
-      const id = selected, version = ++selectionVersion;
       currentBill = reviewedBill = null;
       byId('meio-pagamento').value = '';
       document.querySelectorAll('#retomar-atendimento, #pagar, #fechar-sem-cobranca, #solicitar-conta').forEach(b => b.disabled = true);
@@ -180,9 +240,11 @@
       if (selected !== id || selectionVersion !== version) return;
       showBill(bill);
       byId('conta-error').hidden = true;
-      MF.openDialog(byId('conta-dialog'));
+      const dialog = byId('conta-dialog');
+      MF.openDialog(dialog);
+      dialog.returnFocus = opener?.isConnected ? opener : byId('workspace-title');
     } catch (error) { feedback(error.message, true); }
-  });
+  }
   byId('buscar-mesa').addEventListener('input', renderTables);
   byId('confirmar-transferencia').addEventListener('click', async () => {
     if (busy || !transferRequest) return;
@@ -232,4 +294,6 @@
   });
   window.addEventListener('online', () => refresh().catch(e => feedback(e.message, true)));
   poll(refresh);
+  const directBill = new URLSearchParams(location.search).get('comanda');
+  if (document.body.dataset.staffView === 'contas' && /^\d+$/.test(directBill || '')) openBill(Number(directBill));
 })();

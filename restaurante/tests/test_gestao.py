@@ -1,4 +1,5 @@
 """Fluxos reais da gestão e suas fronteiras de acesso e integridade."""
+from datetime import timedelta
 from decimal import Decimal
 from django.contrib.admin.models import LogEntry
 from django.contrib.auth.models import User
@@ -7,7 +8,9 @@ from django.test import TestCase
 from django.templatetags.static import static
 from django.urls import reverse
 from django.utils import timezone
-from ..models import Adicional, Categoria, Conta, HistoricoStatusPedido, ItemPedido, Mesa, Pedido, Perfil, Produto, SessaoMesa
+from .. import services
+from ..models import (Adicional, AvisoEquipe, Categoria, Checkout, Conta, HistoricoStatusPedido,
+                      ItemPedido, Mesa, Pedido, Perfil, Produto, SessaoMesa)
 
 
 class GestaoTests(TestCase):
@@ -32,6 +35,30 @@ class GestaoTests(TestCase):
         return {'username': 'ana.salao', 'first_name': 'Ana', 'last_name': 'Silva',
                 'role': 'GARCOM', 'is_active': 'on', 'senha': 'Senha-Ana-9v!Mz',
                 'confirmar_senha': 'Senha-Ana-9v!Mz', **overrides}
+
+    def test_turno_destaca_etapa_e_abre_o_pedido_e_a_comanda_exatos(self):
+        self.pedido = services.transitar(self.pedido.pk, 'EM_PREPARACAO', self.gestor)
+        self.pedido = services.transitar(self.pedido.pk, 'PRONTO', self.gestor)
+        services.pedir_conta(self.mesa.token_uuid, self.sessao.pk)
+        desde = timezone.now() - timedelta(minutes=16)
+        self.pedido.historico_status.filter(status_novo='PRONTO').update(alterado_em=desde)
+
+        response = self.client.get(reverse('gestao:inicio'))
+        self.assertEqual(response.context['prioridade_turno']['desde'], desde)
+        self.assertContains(response, 'Pronto para retirar')
+        self.assertContains(response, reverse('gestao:pedido', args=[self.pedido.pk]))
+        self.assertContains(response, f'{reverse("garcom-contas")}?comanda={self.sessao.pk}#comanda-{self.sessao.pk}')
+
+    def test_turno_mostra_conferencia_mesmo_depois_de_encerrar_a_comanda(self):
+        SessaoMesa.objects.filter(pk=self.sessao.pk).update(ativa=False)
+        checkout = Checkout.objects.create(sessao=self.sessao, valor=50, versao=1, versao_conferida=1,
+                                           estado='CONFERIR', producao=False, expira_em=timezone.now())
+        aviso = AvisoEquipe.objects.create(grupo='ADMIN', chave=f'checkout:{checkout.pk}')
+
+        response = self.client.get(reverse('gestao:inicio'))
+        self.assertEqual(response.context['prioridade_turno']['desde'], aviso.criado_em)
+        self.assertContains(response, 'Pagamento em conferência')
+        self.assertContains(response, f'{reverse("gestao:relatorios")}#checkout-{checkout.pk}')
 
     def test_all_management_screens_render_without_django_admin_forms(self):
         urls = ['/admin/', '/admin/equipe/', '/admin/equipe/novo/', f'/admin/equipe/{self.garcom.pk}/',

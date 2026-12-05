@@ -28,6 +28,7 @@ from restaurante.models import Checkout, Produto
 from restaurante.tempos import tempos_pedido, resumo_tempos
 from .forms import (AdicionalForm, CategoriaForm, FuncionarioForm, MesaForm, PedidoFiltroForm,
                     PeriodoForm, PrecoForm, ProdutoForm, RedefinirSenhaForm, CancelamentoExcepcionalForm)
+from .turno import pendencias_turno
 
 
 def page(request, template, section, title, description='', **context):
@@ -96,12 +97,12 @@ def inicio(request):
     recebidos = Conta.objects.filter(pago=True, origem__in=['EXTERNO', 'MP'], pago_em__range=(start, end)).aggregate(
         total=Sum('valor_total', default=Decimal('0.00')), quantidade=Count('id'))
     em_andamento = Pedido.objects.filter(sessao__ativa=True).exclude(status__in=['ENTREGUE', 'CANCELADO']).count()
-    contas_pendentes = list(SessaoMesa.objects.filter(ativa=True, conta_solicitada=True)
-                           .select_related('mesa').order_by('conta_solicitada_em', 'pk')[:6])
+    pendencias, mais_pendencias = pendencias_turno()
     return page(request, 'inicio', 'inicio', 'Visão geral', 'Acompanhe o turno atual.',
                 hoje=today, recebidos=recebidos, em_andamento=em_andamento,
                 ocupadas=Mesa.objects.filter(sessoes__ativa=True).distinct().count(),
-                contas_pendentes=contas_pendentes[:5], mais_contas_pendentes=len(contas_pendentes) > 5,
+                prioridade_turno=pendencias[0] if pendencias else None,
+                outras_pendencias=pendencias[1:], mais_pendencias=mais_pendencias,
                 indisponiveis=Produto.objects.filter(disponivel=False).count())
 
 

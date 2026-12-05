@@ -15,6 +15,16 @@
 </div>
 {% endblock %}
 {% block workspace_content %}
+<div class="turno-indicadores" aria-label="Entregas e contas pendentes">
+  <div><span>Prontos para levar</span><strong id="prontos-count">—</strong></div>
+  <div><span>Em entrega</span><strong id="caminho-count">—</strong></div>
+  <div><span>Contas solicitadas</span><strong id="contas-count">—</strong></div>
+</div>
+{% include 'restaurante/turno_fila.html' %}
+<div id="turno-ver-mais" class="turno-referencias turno-fila-nav" hidden>
+  <a class="text-link" href="{% url 'garcom-entregas' %}" data-staff-link="entregas">Ver fila de entregas</a>
+  <a class="text-link" href="{% url 'garcom-contas' %}" data-staff-link="contas">Ver contas solicitadas</a>
+</div>
 <section id="mesas" data-staff-screen="mesas" {% if equipe_tela != 'mesas' %}hidden{% endif %}>
   <div class="staff-toolbar">
     <div><h2>Mapa de mesas</h2><p id="mesas-summary" class="muted small mb-0">Consultando mesas…</p></div>
@@ -27,14 +37,9 @@
   </div>
   <div id="mapa-mesas" class="table-grid" aria-live="polite"><p>Carregando mesas…</p></div>
 </section>
-<section id="sec-entregas" data-staff-screen="entregas" {% if equipe_tela != 'entregas' %}hidden{% endif %}>
-  <div id="entregas" class="delivery-board"><section class="delivery-column"><div class="column-heading"><h2>Prontos para retirar</h2><span id="prontos-count" class="count-badge">0</span></div><p class="muted small">Retire na cozinha e marque que está levando à mesa.</p><div id="entregas-prontos" aria-live="polite"></div></section><section class="delivery-column"><div class="column-heading"><h2>A caminho da mesa</h2><span id="caminho-count" class="count-badge">0</span></div><p class="muted small">Confirme a entrega quando o pedido chegar ao cliente.</p><div id="entregas-caminho" aria-live="polite"></div></section></div>
-</section>
-<section id="sec-contas" data-staff-screen="contas" {% if equipe_tela != 'contas' %}hidden{% endif %}>
-  <div class="staff-toolbar"><div><h2>Comandas aguardando fechamento</h2><p class="muted small mb-0">Confira o valor e as pendências de cada comanda.</p></div></div><div id="contas-pendentes" class="table-grid" aria-live="polite"></div>
-</section>
 {% endblock %}
 {% block workspace_dialogs %}
+{% include 'restaurante/turno_pedido_dialog.html' %}
 {% if user.perfil.role == 'ADMIN' %}
 <dialog id="cadastrar-mesa" class="app-dialog" aria-labelledby="cadastrar-mesa-titulo">
   <form>

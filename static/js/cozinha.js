@@ -1,10 +1,12 @@
 'use strict';
 (() => {
-  const {api, escape, feedback, poll, orderCard} = MF;
+  const {api, escape, feedback, poll} = MF;
   let busy = false, refreshing = false, lastData = '', lastMenu = '';
   let queue = {}, categories = [];
   const byId = id => document.getElementById(id);
-  let stage = window.matchMedia('(max-width:900px)').matches ? 'RECEBIDO' : 'TODOS';
+  let stage = 'TODOS';
+  const stages = ['RECEBIDO', 'EM_PREPARACAO', 'PRONTO'];
+  const labels = {RECEBIDO:'Iniciar preparo', EM_PREPARACAO:'Marcar pronto', PRONTO:'Ver pedido'};
   const preference = byId('kitchen-attention');
   try { preference.value = localStorage.getItem('mf-kitchen-attention') || '0'; } catch {}
   if (!preference.value || !preference.validity.valid) preference.value = '0';
@@ -25,17 +27,37 @@
   }));
   function renderQueue() {
     document.querySelectorAll('[data-kitchen-stage]').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.kitchenStage === stage)));
-    document.querySelectorAll('.kanban-column').forEach(column => { column.hidden = stage !== 'TODOS' && !column.querySelector(`#${stage}`); });
-    document.querySelector('.kanban').classList.toggle('single-stage', stage !== 'TODOS');
     const search = StaffUI.normalize(byId('buscar-pedido').value.trim()).replace(/^#\s*/, '').replace(/^mesa\s*0*(?=\d)/, 'mesa ');
-    for (const [status, orders] of Object.entries(queue)) {
+    if (!lastData) return;
+    const tasks = [];
+    for (const status of stages) {
+      const orders = queue[status];
       const visible = orders.filter(p => StaffUI.normalize(`mesa ${p.mesa_numero} comanda ${p.sessao} ${p.id} ${p.observacao || ''} ${p.itens.map(i => `${i.produto_nome} ${i.observacao} ${(i.opcoes || []).map(o => o.opcao).join(' ')} ${i.itens_adicionais.map(a => a.nome).join(' ')}`).join(' ')}`).includes(search));
-      StaffUI.count(`count-${status}`, visible.length);
       StaffUI.count(`stage-${status}`, visible.length);
-      byId(status).innerHTML = visible.map(p => orderCard(p, p.proximo_status ? `<button class="btn btn-primary w-100 mt-3" data-order="${p.id}" data-status="${p.proximo_status}" ${busy ? 'disabled' : ''}>${status === 'RECEBIDO' ? 'Aceitar e iniciar preparo →' : 'Marcar como pronto ✓'}</button>${status === 'RECEBIDO' ? `<button class="btn btn-outline-danger w-100 mt-2" data-order="${p.id}" data-status="CANCELADO" ${busy ? 'disabled' : ''}>Cancelar pedido</button>` : ''}` : '<p class="success-text small mt-3 mb-0">Aguardando retirada pelo garçom</p>')).join('') || `<p class="empty-state">${search ? 'Nenhum pedido nesta busca.' : 'Nenhum pedido nesta etapa.'}</p>`;
+      if (stage === 'TODOS' || stage === status) {
+        for (const order of visible.sort(Turno.byWait)) tasks.push(Turno.orderTask(order, labels[status]));
+      }
     }
-    MF.updateAges();
+    Turno.render(tasks, search ? 'Nenhum pedido nesta busca.' : 'Nenhum pedido aguardando nesta fila.');
   }
+  document.addEventListener('staff:pedido', event => {
+    const status = stages.find(status => queue[status]?.some(order => order.id === event.detail));
+    if (!status || document.body.dataset.staffView !== 'fila') return;
+    byId('buscar-pedido').value = '';
+    if (stage !== 'TODOS') stage = status;
+    renderQueue();
+  });
+  document.addEventListener('click', event => {
+    const opener = event.target.closest('[data-turno-pedido]');
+    if (!opener || busy) return;
+    const order = Object.values(queue).flat().find(order => order.id === Number(opener.dataset.turnoPedido));
+    if (!order) return;
+    const advance = order.proximo_status
+      ? `<button type="button" class="btn btn-primary" data-order="${order.id}" data-status="${order.proximo_status}">${labels[order.status]}</button>` : '';
+    const cancel = order.status === 'RECEBIDO'
+      ? `<button type="button" class="btn btn-outline-danger" data-order="${order.id}" data-status="CANCELADO">Cancelar pedido</button>` : '';
+    Turno.showOrder(order, advance + cancel, opener);
+  });
   function renderAvailability() {
     const search = StaffUI.normalize(byId('buscar-disponibilidade').value.trim());
     const category = byId('categoria-disponibilidade').value;
@@ -54,6 +76,7 @@
       queue = data;
       StaffUI.count('total-cozinha', Object.values(data).reduce((sum, orders) => sum + orders.length, 0));
       renderQueue();
+      Turno.syncOrder(Object.values(data).flat());
     }
     if (JSON.stringify(menu) !== lastMenu) {
       lastMenu = JSON.stringify(menu); categories = menu;
@@ -63,7 +86,7 @@
       renderAvailability();
     }
     StaffUI.synced();
-    } catch (error) { StaffUI.error(error.message); throw error; }
+    } catch (error) { Turno.endLoading(); StaffUI.error(error.message); throw error; }
     finally { refreshing = false; }
   }
   document.addEventListener('click', async event => {
@@ -74,9 +97,14 @@
     busy = true; button.disabled = true;
     document.querySelectorAll('[data-order], [data-product]').forEach(b => { b.disabled = true; });
     try {
-      if (button.dataset.order) await api(`/api/pedidos/${button.dataset.order}/status/`, {method:'PATCH', body:JSON.stringify({status:button.dataset.status})});
-      else await api(`/api/produtos/${button.dataset.product}/disponibilidade/`, {method:'PATCH', body:JSON.stringify({disponivel:button.dataset.available === 'true'})});
-      feedback('Atualizado com sucesso.');
+      if (button.dataset.order) {
+        await api(`/api/pedidos/${button.dataset.order}/status/`, {method:'PATCH', body:JSON.stringify({status:button.dataset.status})});
+        byId('pedido-turno-dialog').close();
+        feedback({EM_PREPARACAO:'Preparo iniciado.', PRONTO:'Pedido pronto para retirada.', CANCELADO:'Pedido cancelado.'}[button.dataset.status]);
+      } else {
+        await api(`/api/produtos/${button.dataset.product}/disponibilidade/`, {method:'PATCH', body:JSON.stringify({disponivel:button.dataset.available === 'true'})});
+        feedback('Disponibilidade atualizada.');
+      }
     } catch(error) { feedback(error.message,true); }
     finally { busy = false; document.querySelectorAll('[data-order], [data-product]').forEach(b => { b.disabled = false; }); await refresh().catch(e => feedback(e.message,true)); }
   });
